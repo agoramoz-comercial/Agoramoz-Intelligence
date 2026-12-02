@@ -25,7 +25,7 @@ void main(){
   gl_FragColor=vec4(pow(c,vec3(.95)),1.);
 }`
 
-export default function AuroraCanvas() {
+export default function AuroraCanvas({ className = '', dpr = 1.5 }: { className?: string; dpr?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const cv = ref.current!
@@ -45,7 +45,7 @@ export default function AuroraCanvas() {
     const onMove = (e: PointerEvent) => { mouse.tx = e.clientX / innerWidth - .5; mouse.ty = e.clientY / innerHeight - .5 }
     addEventListener('pointermove', onMove)
     const resize = () => {
-      const d = Math.min(devicePixelRatio, 1.5)
+      const d = Math.min(devicePixelRatio, dpr)
       cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d
       gl.viewport(0, 0, cv.width, cv.height)
     }
@@ -63,6 +63,6 @@ export default function AuroraCanvas() {
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && !reduce) raf = requestAnimationFrame(frame) }
     document.addEventListener('visibilitychange', vis)
     return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', onMove); document.removeEventListener('visibilitychange', vis) }
-  }, [])
-  return <canvas ref={ref} className="aurora" aria-hidden />
+  }, [dpr])
+  return <canvas ref={ref} className={`aurora ${className}`} aria-hidden />
 }

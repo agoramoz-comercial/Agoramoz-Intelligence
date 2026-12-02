@@ -44,7 +44,7 @@ function Confetti() {
   )
 }
 
-export default function Onboarding({ onLogout }: { onLogout: () => void }) {
+export default function Onboarding({ onLogout, onFinish }: { onLogout: () => void; onFinish: () => void }) {
   const [s, setS] = useState<S>(load)
   const [dir, setDir] = useState(1)
   const [mail, setMail] = useState('')
@@ -177,7 +177,7 @@ export default function Onboarding({ onLogout }: { onLogout: () => void }) {
         <footer className="onb-foot">
           <motion.button type="button" className="btn ghost" whileTap={{ scale: 0.96 }} onClick={() => (s.step === 0 ? onLogout() : nav(-1))}>Voltar</motion.button>
           <motion.button type="button" className="btn red" disabled={!ok} whileHover={ok ? { y: -2 } : undefined} whileTap={ok ? { scale: 0.96 } : undefined}
-            onClick={() => (s.step === STEPS - 1 ? (setDir(-1), up({ ...init })) : nav(1))}>
+            onClick={() => (s.step === STEPS - 1 ? onFinish() : nav(1))}>
             <span className="sweep" />
             <span className="lbl">{s.step === STEPS - 1 ? 'Ir para o painel' : s.step === 4 && !s.invites.length ? 'Pular' : 'Próximo'}</span>
           </motion.button>

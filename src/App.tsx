@@ -4,20 +4,22 @@ import BackgroundArcs from './components/BackgroundArcs'
 import LoginForm from './components/LoginForm'
 import HeroPanel from './components/HeroPanel'
 import Onboarding from './components/onboarding/Onboarding'
+import Dashboard from './components/dashboard/Dashboard'
 
 const ease = [0.16, 1, 0.3, 1] as const
+type Stage = 'login' | 'onboarding' | 'dashboard'
 
 export default function App() {
-  const [stage, setStage] = useState<'login' | 'onboarding'>(() => {
-    try { return sessionStorage.getItem('agz-auth') ? 'onboarding' : 'login' } catch { return 'login' }
+  const [stage, setStage] = useState<Stage>(() => {
+    try { return (sessionStorage.getItem('agz-auth') as Stage) || 'login' } catch { return 'login' }
   })
   const go = (s: typeof stage) => {
-    try { s === 'onboarding' ? sessionStorage.setItem('agz-auth', '1') : sessionStorage.removeItem('agz-auth') } catch { /* ignore */ }
+    try { s === 'login' ? sessionStorage.removeItem('agz-auth') : sessionStorage.setItem('agz-auth', s) } catch { /* ignore */ }
     setStage(s)
   }
   return (
-    <main className="stage">
-      <BackgroundArcs />
+    <main className={`stage ${stage === 'dashboard' ? 'is-dash' : ''}`}>
+      {stage !== 'dashboard' && <BackgroundArcs />}
       <AnimatePresence mode="wait">
         {stage === 'login' ? (
           <motion.div key="login" className="card"
@@ -28,8 +30,10 @@ export default function App() {
             <LoginForm onSuccess={() => go('onboarding')} />
             <HeroPanel />
           </motion.div>
+        ) : stage === 'onboarding' ? (
+          <Onboarding key="onb" onLogout={() => go('login')} onFinish={() => go('dashboard')} />
         ) : (
-          <Onboarding key="onb" onLogout={() => go('login')} />
+          <Dashboard key="dash" onLogout={() => go('login')} />
         )}
       </AnimatePresence>
     </main>
