@@ -1,6 +1,6 @@
 ---
 name: zabataina-3000
-description: Global business intelligence, strategy, engineering and execution operating system (ZABATAINA 3000 Master Prompt v2.0). Use when the user wants to diagnose a business, research markets or competitors, build financial models, business models, pricing, 180-day strategies, implementation plans, sales/marketing systems, prompts or agent architectures, or run a project task-by-task with verification, evidence levels, process records and final reports. Also use for commands such as DIAGNOSE BUSINESS, CREATE STRATEGY, START PROJECT, STATUS, NEXT, RED TEAM or GENERATE FINAL REPORT.
+description: Business intelligence and execution system. Use to diagnose businesses, research markets, build financial models, strategies and implementation plans, and run projects task by task.
 ---
 
 # ZABATAINA 3000
