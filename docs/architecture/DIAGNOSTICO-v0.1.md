@@ -211,3 +211,22 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - API: `POST/GET /projects/:id/inspections`, `GET /inspections/:id`, `PATCH /inspections/:id/items/:itemId`, `POST /inspections/:id/complete`, `POST /inspections/:id/attachments`, `POST/GET /projects/:id/ncrs`, `GET /ncrs/:id`, `POST /ncrs/:id/transitions`, `POST /ncrs/:id/attachments`.
 - Evidência: 60 testes (5 novos: checklist, hold point com SoD, ciclo NCR completo com auditoria exata, autor não valida fecho, rejeição, isolamento cross-tenant e não-membro 404, inspeção/responsável alheios 422, READ_ONLY 403). E2E browser: inspeção reprovada → NCR pré-preenchida → contenção → causa → ação → bloqueio sem evidência → evidência → pronta; autor não vê "Validar e fechar".
 - Produção (aprovada, 2026-12-03): `agoramoz-login-akz9k6j5q` → https://agoramoz-login.vercel.app. Smoke: INS-0001 reprovada, FAIL sem nota 422, hold point libertado pelo criador 403, NCR-0001 até READY_FOR_REINSPECTION, sem evidência 422, fecho pelo autor 403, outro tenant 404, home 200.
+
+## AGZ-S6: BoQ e medições (§6.4, §6.14)
+- Migração `0006_boq`. Dinheiro em `numeric` com moeda; JSON com strings decimais; aritmética só em SQL.
+- Revisões do mapa: no máximo uma CURRENT e uma DRAFT por projeto. A aprovação cabe a um PM que não seja o autor. Não se pode reduzir uma quantidade abaixo do que já foi medido e aprovado.
+- Medições:
+  - Calculam anterior, período, acumulado e saldo.
+  - Bloqueiam um acumulado superior ao contratado.
+  - A retenção só se aplica se estiver configurada.
+  - Impostos e adiantamentos ficam como NÃO DISPONÍVEL.
+  - Quem mede não aprova.
+- Testes: 65/65 no `test:server`, mais um e2e local no browser.
+- Preview `agoramoz-login-farpq9ldb` (commit `d79ccc3`), smoke test na Vercel Sandbox com a base Neon real:
+  - item 1234.5678 × 3.3333 = 4115.18
+  - o autor não aprova (403)
+  - o acumulado acima do contratado é bloqueado
+  - retenção de 5 % = 16.67; líquido 316.66
+  - outro tenant recebe 404
+  - home 200
+- Produção: PENDENTE (aguarda aprovação de Classe 3).
