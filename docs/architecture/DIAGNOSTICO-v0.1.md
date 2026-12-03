@@ -256,4 +256,4 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
   - O estorno gera -0.20; um segundo estorno do mesmo lançamento é recusado.
   - Valores: atual 1250.50, comprometido 600.00, realizado 400.10, pago 300.00, por pagar 100.10, EAC 1100.10, variação 150.40.
   - Outro tenant recebe 404 e 404. Home 200.
-- Produção: PENDENTE (aguarda aprovação de Classe 3).
+- Produção (aprovada pelo utilizador com "avance"): `agoramoz-login-bs5kukjtz`, READY, em https://agoramoz-login.vercel.app. O smoke test na Sandbox (2026-12-03) deu os mesmos resultados do preview: atual 1250.50, EAC 1100.10, variação 150.40, SoD 403, USD recusado, estorno -0.20, outro tenant 404, home 200.
