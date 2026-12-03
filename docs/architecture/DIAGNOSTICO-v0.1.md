@@ -1,0 +1,109 @@
+# Diagnóstico Arquitetural v0.1 + Vertical Slice 0
+
+**Missão:** AGZ-M001 · **Classe:** 1 (local e reversível) · **Estado:** IMPLEMENTADO E TESTADO LOCALMENTE, NÃO PUBLICADO
+
+**Agentes lógicos (em sequência):**
+- ORCHESTRATOR
+- PRODUCT_ARCHITECT
+- DATA_ENGINEER
+- SECURITY_ENGINEER
+- DOCUMENT_CONTROLLER
+- QA_ENGINEER
+- RED_TEAM_AUDITOR
+
+## 1. Estado encontrado (antes desta missão)
+| Área | Estado |
+|---|---|
+| Frontend | React 18, Vite 5, TypeScript e framer-motion. Inclui login (com registo e recuperação de senha), onboarding de 6 passos e dashboard com dados mock. Publicado na Vercel. |
+| Backend / BD | NÃO DISPONÍVEL |
+| Identidade | Autenticação demo no cliente (`admin`/`admin01`) com estado em `sessionStorage`. Não é segurança. |
+| Tenant, auditoria, storage | Inexistentes |
+| Testes | Nenhum |
+
+## 2. Lacunas críticas
+| # | Lacuna | Severidade | Tratamento |
+|---|---|---|---|
+| G1 | Sem isolamento multitenant | CRITICAL | Fechada no Slice 0 |
+| G2 | Autenticação só no cliente | CRITICAL | Contexto server-side com token assinado e membership. Falta o IdP real. |
+| G3 | Sem trilho de auditoria | HIGH | Fechada: tabela append-only com trigger |
+| G4 | Sem gestão documental versionada | HIGH | Fechada no Slice 0 |
+| G5 | Frontend sem ligação à API | MEDIUM | Próximo slice |
+| G6 | Sem antimalware, armazenamento durável ou base de produção | HIGH | Aberta (Classe 3) |
+| G7 | Requisitos legais de Moçambique | HIGH | Aberta: precisa de revisão jurídica local |
+
+## 3. Decisões (ADRs)
+- **ADR-001 — Monólito modular.** Um processo, com módulos em `server/modules/*` e fronteiras por serviço. Microserviços só com evidência (§5).
+- **ADR-002 — Hono + Postgres.**
+  - TypeScript partilhado com o frontend; Hono corre em Node e em Vercel Functions.
+  - Postgres traz FKs compostas `(id, tenant_id)`, índices parciais e triggers, que garantem invariantes na própria base de dados.
+  - PGlite dá testes reprodutíveis sem serviços externos.
+  - Desvio do plano: SQL parametrizado direto em vez de Drizzle. Menos dependências; o schema fica explícito no `.sql`.
+- **ADR-003 — Defesa em profundidade no isolamento.** Três camadas:
+  1. O serviço filtra por `tenant_id`.
+  2. As FKs compostas impedem ligar entidades de tenants diferentes.
+  3. A ABAC devolve 404 para recursos de outro tenant.
+  - Próximo reforço: Postgres RLS com `SET app.tenant_id` por transação.
+- **ADR-004 — Storage.** Interface `ObjectStorage` com chave construída no servidor (`tenant/{t}/project/{p}/doc/{d}/r{n}-{hash}`) e escrita com `wx`, nunca sobrescrevendo. O disco local serve para desenvolvimento; em produção será S3, R2 ou Blob (Classe 3).
+
+## 4. Vertical Slice 0 entregue
+**Entidades:**
+- Tenant
+- User
+- Membership (`TENANT_OWNER`, `TENANT_ADMIN`, `MEMBER`, `AUDITOR`)
+- Project
+- ProjectMember (`PROJECT_MANAGER`, `DOCUMENT_CONTROLLER`, `CONTRIBUTOR`, `READ_ONLY`)
+- Document (estados §6.7)
+- DocumentVersion (CURRENT ou SUPERSEDED, com sha256)
+- AuditEvent
+
+**Endpoints `/api/v1`:**
+| Método | Rota | Permissão |
+|---|---|---|
+| POST | `/tenant/members` | tenant.invite (Owner/Admin; só um Owner concede Owner) |
+| POST/GET | `/projects` | project.create (Owner/Admin) e listagem filtrada por membership |
+| POST | `/projects/:id/members` | member.add (PM ou admin do tenant); o utilizador tem de ser do mesmo tenant |
+| POST | `/projects/:id/documents` | document.create (PM, DocCtrl, Contributor); multipart |
+| POST | `/documents/:id/versions` | version.publish (PM, DocCtrl); exige razão; recusa ficheiro idêntico |
+| GET | `/documents/:id` | project.read |
+| GET | `/documents/:id/versions/:rev/download` | project.read revalidada no pedido; hash verificado; `nosniff`, `no-store` |
+| GET | `/audit?projectId=` | audit.read (Owner, Admin, Auditor) |
+
+**Eventos auditados:**
+- `TENANT_CREATED`
+- `MEMBER_INVITED`
+- `PROJECT_CREATED`
+- `PROJECT_MEMBER_ADDED` e `PROJECT_MEMBER_ROLE_CHANGED`
+- `DOCUMENT_UPLOADED`
+- `DOCUMENT_VERSION_PUBLISHED`
+- `DOCUMENT_DOWNLOADED`
+
+## 5. Evidência de testes (executados)
+`npm run test:server`: **28/28 passaram** (10 unitários e 18 e2e/adversariais).
+
+**Fluxo e2e:** criar tenant → convidar utilizador → criar projeto → adicionar membros → upload → revisão 2 (a 1 fica SUPERSEDED) → download da revisão 1 com bytes íntegros → auditoria completa com correlationId.
+
+**Testes adversariais (§28), todos passaram:**
+- Tenant B lê documento, download ou projeto de A: 404.
+- `tenant_id` forjado no body é ignorado.
+- Token com tenant alheio é recusado: 401.
+- Executável disfarçado de .pdf: 415.
+- Path traversal é neutralizado.
+- Contributor tenta publicar versão e Read-only tenta fazer upload: 403.
+- Member tenta criar projeto ou ler a auditoria: 403.
+- Utilizador de outro tenant num projeto: 422.
+- Revisão duplicada: 409.
+- UPDATE ou DELETE em `audit_events`: bloqueado pela base de dados.
+- Duas versões CURRENT: bloqueado pela base de dados.
+- Erros saem estruturados, sem stack trace.
+
+`npm run typecheck` e `npm run build` passam.
+
+## 6. Não executado (requer aprovação)
+- Deploy da API e base de produção (Neon ou Supabase): Classe 3.
+- Armazenamento durável, antimalware (ClamAV ou serviço gerido) e IdP real (Entra ID, OIDC) com MFA: Classe 3.
+
+## 7. Próximos slices propostos (Fase 0 → 1)
+1. **AGZ-S1:** login real (OIDC) e ligação do frontend à API (lista de projetos e documentos), substituindo a autenticação demo.
+2. **AGZ-S2:** Postgres RLS, rate limiting e `idempotency-key` nos POST.
+3. **AGZ-S3:** fluxo de aprovação documental (`IN_REVIEW` → `APPROVED`, com segregação de funções) e transmittals.
+4. **AGZ-S4 (início da F1):** diário de obra com fotos (hash e metadados), com capacidade offline progressiva.

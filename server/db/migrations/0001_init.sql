@@ -1,0 +1,104 @@
+-- Agoramoz OS — Vertical Slice 0. Every business table carries tenant_id.
+CREATE TABLE tenants (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL CHECK (length(name) BETWEEN 2 AND 200),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL UNIQUE CHECK (position('@' in email) > 1),
+  name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE memberships (
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  user_id uuid NOT NULL REFERENCES users(id),
+  role text NOT NULL CHECK (role IN ('TENANT_OWNER','TENANT_ADMIN','MEMBER','AUDITOR')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, user_id)
+);
+
+CREATE TABLE projects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  code text NOT NULL CHECK (code ~ '^[A-Z0-9][A-Z0-9-]{1,31}$'),
+  name text NOT NULL,
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, code),
+  UNIQUE (id, tenant_id)
+);
+
+CREATE TABLE project_members (
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  role text NOT NULL CHECK (role IN ('PROJECT_MANAGER','DOCUMENT_CONTROLLER','CONTRIBUTOR','READ_ONLY')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, user_id),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id),
+  FOREIGN KEY (tenant_id, user_id) REFERENCES memberships(tenant_id, user_id)
+);
+
+CREATE TABLE documents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  code text NOT NULL,
+  title text NOT NULL,
+  status text NOT NULL DEFAULT 'DRAFT' CHECK (status IN
+    ('DRAFT','IN_REVIEW','REJECTED','APPROVED','APPROVED_WITH_COMMENTS','SUPERSEDED','ARCHIVED')),
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, code),
+  UNIQUE (id, tenant_id),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id)
+);
+
+CREATE TABLE document_versions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  document_id uuid NOT NULL,
+  revision integer NOT NULL CHECK (revision >= 1),
+  filename text NOT NULL,
+  mime text NOT NULL,
+  size_bytes bigint NOT NULL CHECK (size_bytes > 0),
+  sha256 char(64) NOT NULL,
+  storage_key text NOT NULL,
+  status text NOT NULL CHECK (status IN ('CURRENT','SUPERSEDED')),
+  reason text,
+  uploaded_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (document_id, revision),
+  FOREIGN KEY (document_id, tenant_id) REFERENCES documents(id, tenant_id)
+);
+-- Exactly one current revision per document (§20 Documentos).
+CREATE UNIQUE INDEX one_current_version ON document_versions (document_id) WHERE status = 'CURRENT';
+
+CREATE TABLE audit_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  project_id uuid,
+  actor_id uuid,
+  actor_type text NOT NULL DEFAULT 'USER',
+  action text NOT NULL,
+  entity_type text NOT NULL,
+  entity_id uuid,
+  previous_state jsonb,
+  new_state jsonb,
+  reason text,
+  source text NOT NULL DEFAULT 'api',
+  correlation_id text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX audit_tenant_time ON audit_events (tenant_id, created_at DESC);
+
+-- Append-only audit (§13).
+CREATE FUNCTION audit_events_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'audit_events is append-only';
+END $$;
+CREATE TRIGGER audit_no_update BEFORE UPDATE OR DELETE ON audit_events
+  FOR EACH ROW EXECUTE FUNCTION audit_events_immutable();
