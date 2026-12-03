@@ -3,6 +3,7 @@ import type { Ctx } from '../authz/policy.js'
 import { requireProject, projectRole, isUuid } from '../authz/policy.js'
 import { AppError, notFound, forbidden } from '../http/errors.js'
 import { audit } from './audit.js'
+import { addAttachment, listAttachments, type AttDeps, type AttMeta } from './attachments.js'
 
 export type RfiStatus = 'DRAFT' | 'OPEN' | 'ANSWER_PENDING' | 'ANSWERED' | 'UNDER_REVIEW' | 'CLOSED' | 'VOID'
 export type RfiAction = 'submit' | 'acknowledge' | 'answer' | 'review' | 'reopen' | 'close' | 'void'
@@ -74,7 +75,7 @@ export async function getRfi(db: Db, ctx: Ctx, id: string) {
   const responses = (await db.query(
     `SELECT x.id, x.body, x.official, x.created_at, u.name AS author_name FROM rfi_responses x JOIN users u ON u.id = x.author_id
       WHERE x.rfi_id = $1 AND x.tenant_id = $2 ORDER BY x.created_at`, [id, ctx.tenantId])).rows
-  return { ...shape(r), responses, allowed: await allowedActions(db, ctx, r) }
+  return { ...shape(r), responses, attachments: await listAttachments(db, ctx, 'RFI', id), allowed: await allowedActions(db, ctx, r) }
 }
 
 async function who(q: Parameters<typeof projectRole>[0], ctx: Ctx, r: { project_id: string; created_by: string; assignee_id: string | null }) {
@@ -108,5 +109,15 @@ export async function transitionRfi(db: Db, ctx: Ctx, id: string, action: RfiAct
     await audit(q, ctx, { action: 'RFI_' + action.toUpperCase(), entityType: 'RFI', entityId: id, projectId: r.project_id,
       previous: { status: r.status }, next: { status: t.to }, reason: t.needs === 'reason' ? txt : null })
     return { id, code: code(r.number), status: t.to }
+  })
+}
+
+/** Any project writer (rfi.create) may attach evidence while the RFI is not CLOSED/VOID. */
+export function addRfiAttachment(deps: AttDeps, ctx: Ctx, id: string, file: { filename: string; bytes: Uint8Array }, meta: AttMeta) {
+  return addAttachment(deps, ctx, 'RFI', id, file, meta, async (q) => {
+    const r = await load(q as never, ctx, id, true)
+    await requireProject(q, ctx, r.project_id, 'rfi.create')
+    if (r.status === 'CLOSED' || r.status === 'VOID') throw new AppError(409, 'RFI_LOCKED', 'Não é possível anexar a um RFI fechado ou anulado.')
+    return { projectId: r.project_id }
   })
 }

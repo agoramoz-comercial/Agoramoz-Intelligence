@@ -7,7 +7,9 @@ import { verify } from './auth/token.js'
 import type { Ctx, TenantRole } from './authz/policy.js'
 import { AppError } from './http/errors.js'
 import { createProject, listProjects, addProjectMember, listProjectMembers } from './modules/projects.js'
-import { createRfi, listRfis, getRfi, transitionRfi, RFI_ACTIONS } from './modules/rfis.js'
+import { createRfi, listRfis, getRfi, transitionRfi, addRfiAttachment, RFI_ACTIONS } from './modules/rfis.js'
+import { createLog, listLogs, getLog, updateLog, transitionLog, addLogPhoto, LOG_ACTIONS } from './modules/dailyLogs.js'
+import { downloadAttachment } from './modules/attachments.js'
 import { createDocument, publishVersion, getDocument, downloadVersion, listDocuments } from './modules/documents.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
@@ -107,6 +109,30 @@ export function createApp(deps: AppDeps) {
   app.post('/rfis/:id/transitions', async (c) => {
     const b = await body(c, z.object({ action: z.enum(RFI_ACTIONS as [string, ...string[]]), text: z.string().max(10000).optional() }))
     return c.json(await transitionRfi(deps.db, ctx(c), c.req.param('id'), b.action as never, b.text))
+  })
+  const txt = (n: number) => z.string().trim().max(n).nullable().optional()
+  const logFields = { weather: txt(300), workers: z.number().int().min(0).max(100000).nullable().optional(), equipment: txt(4000),
+    activities: txt(10000), interruptions: txt(4000), incidents: txt(4000), observations: txt(10000) }
+  const tz = z.string().refine((v) => { try { new Intl.DateTimeFormat('en', { timeZone: v }); return true } catch { return false } }, 'Fuso horário inválido.')
+  const attMeta = z.object({ caption: z.string().trim().max(300).optional(), takenAt: z.string().datetime({ offset: true }).optional() })
+  const attForm = async (c: Context<Env>) => { const { fields, upload } = await form(c); return { upload, meta: attMeta.parse({
+    caption: fields.caption || undefined, takenAt: fields.takenAt || undefined }) } }
+  app.post('/projects/:id/daily-logs', async (c) => c.json(await createLog(deps.db, ctx(c), c.req.param('id'),
+    await body(c, z.object({ logDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timezone: tz, ...logFields }))), 201))
+  app.get('/projects/:id/daily-logs', async (c) => c.json({ data: await listLogs(deps.db, ctx(c), c.req.param('id')) }))
+  app.get('/daily-logs/:id', async (c) => c.json(await getLog(deps.db, ctx(c), c.req.param('id'))))
+  app.patch('/daily-logs/:id', async (c) => c.json(await updateLog(deps.db, ctx(c), c.req.param('id'), await body(c, z.object(logFields)))))
+  app.post('/daily-logs/:id/transitions', async (c) => {
+    const b = await body(c, z.object({ action: z.enum(LOG_ACTIONS as [string, ...string[]]), text: z.string().max(4000).optional() }))
+    return c.json(await transitionLog(deps.db, ctx(c), c.req.param('id'), b.action as never, b.text))
+  })
+  app.post('/daily-logs/:id/attachments', async (c) => { const a = await attForm(c); return c.json(await addLogPhoto(docs, ctx(c), c.req.param('id'), a.upload, a.meta), 201) })
+  app.post('/rfis/:id/attachments', async (c) => { const a = await attForm(c); return c.json(await addRfiAttachment(docs, ctx(c), c.req.param('id'), a.upload, a.meta), 201) })
+  app.get('/attachments/:id/download', async (c) => {
+    const a = await downloadAttachment(docs, ctx(c), c.req.param('id'))
+    return new Response(Buffer.from(a.bytes), { headers: {
+      'content-type': a.mime, 'content-disposition': `${c.req.query('inline') === '1' && a.mime.startsWith('image/') ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.filename)}"`,
+      'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store', 'x-content-sha256': a.sha256 } })
   })
   app.get('/projects/:id/members', async (c) => c.json({ data: await listProjectMembers(deps.db, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))

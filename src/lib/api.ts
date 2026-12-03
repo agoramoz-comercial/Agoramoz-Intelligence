@@ -90,3 +90,11 @@ export const orgs = {
   list: () => api<{ data: Org[] }>('/auth/tenants').then((r) => r.data),
   switch: (tenantId: string) => api<Session>('/auth/switch', { method: 'POST', body: { tenantId } }).then((s) => (session.set(s), s)),
 }
+
+/** Authenticated fetch → object URL (for image thumbnails). Caller revokes. */
+export async function blobUrl(path: string): Promise<string> {
+  const s = session.get()
+  const res = await fetch(BASE + path, { headers: s ? { authorization: `Bearer ${s.token}` } : {} })
+  if (!res.ok) throw new ApiError(res.status, 'FETCH_FAILED', 'Não foi possível carregar o ficheiro.')
+  return URL.createObjectURL(await res.blob())
+}

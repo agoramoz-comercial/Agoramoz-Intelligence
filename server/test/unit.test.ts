@@ -39,6 +39,6 @@ describe('migrations', () => {
     const db = await pgliteDb()
     await migrate(db); await migrate(db)
     const { rows } = await db.query<{ id: string }>('SELECT id FROM schema_migrations ORDER BY id')
-    expect(rows.map((r) => r.id)).toEqual(['0001_init', '0002_auth', '0003_rfis'])
+    expect(rows.map((r) => r.id)).toEqual(['0001_init', '0002_auth', '0003_rfis', '0004_field'])
   })
 })

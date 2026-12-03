@@ -150,4 +150,51 @@ BEGIN RAISE EXCEPTION 'rfi_responses is append-only'; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER rfi_responses_no_change BEFORE UPDATE OR DELETE ON rfi_responses
   FOR EACH ROW EXECUTE FUNCTION rfi_responses_immutable();
 ` },
+  { id: '0004_field', sql: `-- AGZ-S4: daily site log (§6.6) and append-only attachments (photos/files) for logs and RFIs.
+CREATE TABLE daily_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  log_date date NOT NULL,
+  timezone text NOT NULL,
+  weather text,
+  workers integer CHECK (workers >= 0),
+  equipment text,
+  activities text,
+  interruptions text,
+  incidents text,
+  observations text,
+  status text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','SUBMITTED','APPROVED','RETURNED')),
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, log_date),
+  UNIQUE (id, tenant_id),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id)
+);
+
+CREATE TABLE attachments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  entity_type text NOT NULL CHECK (entity_type IN ('DAILY_LOG','RFI')),
+  entity_id uuid NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('PHOTO','FILE')),
+  filename text NOT NULL,
+  mime text NOT NULL,
+  size_bytes bigint NOT NULL CHECK (size_bytes > 0),
+  sha256 text NOT NULL,
+  storage_key text NOT NULL UNIQUE,
+  caption text,
+  taken_at timestamptz,
+  validation_status text NOT NULL DEFAULT 'UNVALIDATED' CHECK (validation_status IN ('UNVALIDATED','VALIDATED','REJECTED')),
+  uploaded_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id)
+);
+CREATE INDEX attachments_entity ON attachments (tenant_id, entity_type, entity_id);
+CREATE FUNCTION attachments_no_delete() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'attachments are append-only'; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER attachments_immutable BEFORE DELETE ON attachments FOR EACH ROW EXECUTE FUNCTION attachments_no_delete();
+` },
 ]

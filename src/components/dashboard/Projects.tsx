@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { api, upload, download, ApiError } from '../../lib/api'
 import Rfis from './Rfis'
+import DailyLogs from './DailyLogs'
 
 interface Project { id: string; code: string; name: string; my_role?: string }
 interface Doc { id: string; code: string; title: string; status: string; current_revision: number; filename: string; size_bytes: number; updated_at: string }
@@ -43,15 +44,16 @@ export default function Projects({ tenantKey }: { tenantKey: string }) {
 }
 
 function ProjectView({ p, back }: { p: Project; back: () => void }) {
-  const [tab, setTab] = useState<'docs' | 'rfis'>('docs')
+  const [tab, setTab] = useState<'docs' | 'rfis' | 'logs'>('docs')
   return (
     <div className="panel">
       <h2><button type="button" className="pj-back" onClick={back} aria-label="Voltar">←</button> {p.code} · {p.name}</h2>
       <div className="pj-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'docs'} onClick={() => setTab('docs')}>Documentos</button>
         <button type="button" role="tab" aria-selected={tab === 'rfis'} onClick={() => setTab('rfis')}>RFIs</button>
+        <button type="button" role="tab" aria-selected={tab === 'logs'} onClick={() => setTab('logs')}>Diário</button>
       </div>
-      {tab === 'docs' ? <ProjectDocs p={p} /> : <Rfis projectId={p.id} />}
+      {tab === 'docs' ? <ProjectDocs p={p} /> : tab === 'rfis' ? <Rfis projectId={p.id} /> : <DailyLogs projectId={p.id} />}
     </div>
   )
 }

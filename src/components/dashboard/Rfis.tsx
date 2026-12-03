@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
+import Attachments, { type Att } from './Attachments'
 
 interface Rfi { id: string; code: string; subject: string; question: string; discipline: string | null; location: string | null; status: string
   due_at: string | null; assignee_name: string | null; created_by_name: string; impact_schedule: boolean; impact_cost: boolean; created_at: string }
-interface Detail extends Rfi { responses: { id: string; body: string; official: boolean; author_name: string; created_at: string }[]; allowed: string[] }
+interface Detail extends Rfi { responses: { id: string; body: string; official: boolean; author_name: string; created_at: string }[]; allowed: string[]; attachments: Att[] }
 interface Member { id: string; name: string; role: string }
 
 const msg = (e: unknown) => e instanceof ApiError ? e.message : 'Erro inesperado.'
@@ -60,6 +61,8 @@ export default function Rfis({ projectId }: { projectId: string }) {
       {sel.responses.length === 0 ? <p className="pj-muted">Ainda sem resposta.</p> : sel.responses.map((r) => (
         <blockquote key={r.id} className="rfi-ans">{r.body}<footer>{r.official ? 'Resposta oficial' : 'Comentário'} · {r.author_name} · {fmt(r.created_at)}</footer></blockquote>
       ))}
+      <h4>Anexos</h4>
+      <Attachments items={sel.attachments} endpoint={`/rfis/${sel.id}/attachments`} canAdd={sel.status !== 'CLOSED' && sel.status !== 'VOID'} onAdded={() => open(sel.id)} />
       <p className="pj-muted rfi-note">A resposta a um RFI não autoriza alterações de prazo, custo ou âmbito. Essas exigem uma ordem de alteração aprovada.</p>
       {pending ? (
         <form className="pj-form" onSubmit={(e) => { e.preventDefault(); act(pending.action, pending.text.trim()) }}>
