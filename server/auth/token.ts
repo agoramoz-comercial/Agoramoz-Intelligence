@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { AppError } from '../http/errors'
+import { AppError } from '../http/errors.js'
 
 /** Signed session token. Tenant context comes ONLY from here (§11.2–3), never from the payload. */
 export interface Claims { sub: string; tid: string; exp: number }

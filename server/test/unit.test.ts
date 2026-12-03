@@ -31,3 +31,14 @@ describe('session token', () => {
   it('rejects expired', () => expect(() => verify(sign({ ...c, exp: 1 }, SECRET), SECRET)).toThrow())
   it('requires strong secret', () => expect(() => assertSecret('short')).toThrow())
 })
+
+describe('migrations', () => {
+  it('are tracked and idempotent (safe on every cold start)', async () => {
+    const { pgliteDb } = await import('../db/pglite')
+    const { migrate } = await import('../db/client')
+    const db = await pgliteDb()
+    await migrate(db); await migrate(db)
+    const { rows } = await db.query<{ id: string }>('SELECT id FROM schema_migrations ORDER BY id')
+    expect(rows.map((r) => r.id)).toEqual(['0001_init', '0002_auth'])
+  })
+})

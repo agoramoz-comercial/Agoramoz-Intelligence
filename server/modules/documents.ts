@@ -1,9 +1,9 @@
-import type { Db, Q } from '../db/client'
-import type { Ctx } from '../authz/policy'
-import { isUuid, requireProject } from '../authz/policy'
-import { AppError, notFound } from '../http/errors'
-import { detectFile, sha256, type ObjectStorage } from '../storage/storage'
-import { audit } from './audit'
+import type { Db, Q } from '../db/client.js'
+import type { Ctx } from '../authz/policy.js'
+import { isUuid, requireProject } from '../authz/policy.js'
+import { AppError, notFound } from '../http/errors.js'
+import { detectFile, sha256, type ObjectStorage } from '../storage/storage.js'
+import { audit } from './audit.js'
 
 export interface Upload { filename: string; bytes: Uint8Array }
 export interface DocDeps { db: Db; storage: ObjectStorage; maxBytes: number }

@@ -1,8 +1,8 @@
-import type { Db } from '../db/client'
-import type { Ctx, ProjectRole } from '../authz/policy'
-import { requireProject, requireTenant } from '../authz/policy'
-import { AppError } from '../http/errors'
-import { audit } from './audit'
+import type { Db } from '../db/client.js'
+import type { Ctx, ProjectRole } from '../authz/policy.js'
+import { requireProject, requireTenant } from '../authz/policy.js'
+import { AppError } from '../http/errors.js'
+import { audit } from './audit.js'
 
 export async function createProject(db: Db, ctx: Ctx, input: { code: string; name: string }) {
   requireTenant(ctx, 'project.create')

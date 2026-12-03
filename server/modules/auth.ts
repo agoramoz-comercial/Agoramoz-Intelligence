@@ -1,8 +1,8 @@
-import type { Db } from '../db/client'
-import { hashPassword, verifyPassword, RateLimiter } from '../auth/password'
-import { sign } from '../auth/token'
-import { AppError } from '../http/errors'
-import { audit } from './audit'
+import type { Db } from '../db/client.js'
+import { hashPassword, verifyPassword, RateLimiter } from '../auth/password.js'
+import { sign } from '../auth/token.js'
+import { AppError } from '../http/errors.js'
+import { audit } from './audit.js'
 
 const TTL_S = 8 * 3600
 const invalid = () => new AppError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.')

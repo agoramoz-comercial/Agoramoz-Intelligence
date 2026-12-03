@@ -1,6 +1,6 @@
-import type { Q } from '../db/client'
-import type { Ctx } from '../authz/policy'
-import { requireTenant, requireProject } from '../authz/policy'
+import type { Q } from '../db/client.js'
+import type { Ctx } from '../authz/policy.js'
+import { requireTenant, requireProject } from '../authz/policy.js'
 
 export interface AuditInput {
   action: string

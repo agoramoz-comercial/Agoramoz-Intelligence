@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
-import { AppError } from '../http/errors'
+import { AppError } from '../http/errors.js'
 
 export interface ObjectStorage {
   put(key: string, bytes: Uint8Array): Promise<void>

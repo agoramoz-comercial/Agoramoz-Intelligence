@@ -1,5 +1,5 @@
-import type { Q } from '../db/client'
-import { AppError, forbidden, notFound } from '../http/errors'
+import type { Q } from '../db/client.js'
+import { AppError, forbidden, notFound } from '../http/errors.js'
 
 export type TenantRole = 'TENANT_OWNER' | 'TENANT_ADMIN' | 'MEMBER' | 'AUDITOR'
 export type ProjectRole = 'PROJECT_MANAGER' | 'DOCUMENT_CONTROLLER' | 'CONTRIBUTOR' | 'READ_ONLY'

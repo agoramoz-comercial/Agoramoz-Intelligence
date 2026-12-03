@@ -1,7 +1,7 @@
-import type { Db, Q } from '../db/client'
-import type { Ctx, TenantRole } from '../authz/policy'
-import { requireTenant } from '../authz/policy'
-import { audit } from './audit'
+import type { Db, Q } from '../db/client.js'
+import type { Ctx, TenantRole } from '../authz/policy.js'
+import { requireTenant } from '../authz/policy.js'
+import { audit } from './audit.js'
 
 /** Platform-level provisioning (not exposed over the tenant API). */
 export async function createTenantWithOwner(db: Db, t: { tenantName: string; email: string; name: string }) {
@@ -26,7 +26,7 @@ async function upsertUser(q: Q, email: string, name: string) {
 export async function inviteMember(db: Db, ctx: Ctx, input: { email: string; name: string; role: TenantRole }) {
   requireTenant(ctx, 'tenant.invite')
   if (input.role === 'TENANT_OWNER' && ctx.tenantRole !== 'TENANT_OWNER') {
-    const { forbidden } = await import('../http/errors')
+    const { forbidden } = await import('../http/errors.js')
     throw forbidden('tenant.grant_owner')
   }
   return db.tx(async (q) => {

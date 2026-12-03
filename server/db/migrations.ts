@@ -1,4 +1,6 @@
--- Agoramoz OS — Vertical Slice 0. Every business table carries tenant_id.
+// Ordered, immutable migrations. Never edit an applied migration — add a new one.
+export const MIGRATIONS: { id: string; sql: string }[] = [
+  { id: '0001_init', sql: `-- Agoramoz OS — Vertical Slice 0. Every business table carries tenant_id.
 CREATE TABLE tenants (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL CHECK (length(name) BETWEEN 2 AND 200),
@@ -102,3 +104,9 @@ BEGIN
 END $$;
 CREATE TRIGGER audit_no_update BEFORE UPDATE OR DELETE ON audit_events
   FOR EACH ROW EXECUTE FUNCTION audit_events_immutable();
+` },
+  { id: '0002_auth', sql: `-- AGZ-S1: password credentials (scrypt). NULL = no local password (e.g. future OIDC-only user).
+ALTER TABLE users ADD COLUMN password_hash text;
+ALTER TABLE users ADD COLUMN password_updated_at timestamptz;
+` },
+]
