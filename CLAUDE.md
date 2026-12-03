@@ -29,22 +29,22 @@ O texto canónico está em `docs/agoramoz-os/FOUNDATION-v0.1.md`. Ler a secção
 ## Mapa do repositório
 - `src/`: frontend React 18, Vite e framer-motion (login, onboarding, dashboard). Publicado em https://agoramoz-login.vercel.app. `src/lib/api.ts` é o cliente da API e da sessão. Login, registo e recuperação de senha estão ligados à API real (AGZ-S1); `admin`/`admin01` foi removido.
 - `server/`: API Hono com Postgres (monólito modular).
-  - `db/migrations/*.sql`: schema.
-  - `db/client.ts`: PGlite (desenvolvimento e testes) e pg Pool (produção).
+  - `db/migrations.ts`: migrações SQL ordenadas e imutáveis, registadas em `schema_migrations` e aplicadas sozinhas no arranque.
+  - `db/client.ts`: pg Pool (produção) e `migrate`. `db/pglite.ts`: PGlite (desenvolvimento e testes).
   - `auth/`: token HMAC.
   - `authz/policy.ts`: RBAC e ABAC.
-  - `storage/`: validação por magic bytes e armazenamento confinado.
+  - `storage/`: validação por magic bytes. `storage.ts` guarda em disco local; `blob.ts` usa o Vercel Blob privado (produção).
   - `modules/{tenancy,projects,documents,audit}`: serviços com regras de negócio.
   - `app.ts`: rotas finas `/api/v1`.
   - `test/`: testes unitários, e2e e adversariais.
-- `api/[[...route]].ts`: adaptador Vercel **preparado, não publicado** (Classe 3).
+- `api/index.ts`: entrada da API de produção (Vercel Function); `vercel.json` reencaminha `/api/*` para ela. Precisa de `DATABASE_URL` (Neon), `AGZ_AUTH_SECRET` e `BLOB_READ_WRITE_TOKEN`.
 
 ## Comandos
 - `AGZ_AUTH_SECRET=$(openssl rand -hex 32) npm run dev:api` e `npm run dev`: API local na porta 8787 (PGlite persistente em `.data/`), com proxy `/api` no Vite.
 - `npm run test:server`: vitest com PGlite, sem serviços externos.
 - `npm run typecheck`: frontend e servidor.
 - `npm run build`: frontend.
-- Variáveis de ambiente do servidor: `AGZ_AUTH_SECRET` (≥ 32 caracteres, nunca no código), `DATABASE_URL` e `AGZ_STORAGE_DIR`.
+- Variáveis de ambiente do servidor: `AGZ_AUTH_SECRET` (≥ 32 caracteres, nunca no código), `DATABASE_URL` e `BLOB_READ_WRITE_TOKEN` (produção).
 
 ## Convenções
 - A lógica de negócio fica em `server/modules/*`, nunca nas rotas.
