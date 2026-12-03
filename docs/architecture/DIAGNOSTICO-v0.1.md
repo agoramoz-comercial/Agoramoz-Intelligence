@@ -230,3 +230,30 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
   - outro tenant recebe 404
   - home 200
 - Produção (aprovada pelo utilizador com "avance"): `agoramoz-login-b2q9t31t1`, READY, servida em https://agoramoz-login.vercel.app. Smoke test na Sandbox (2026-12-03) igual ao do preview: 4115.18, o autor não aprova (403), excesso bloqueado, retenção 16.67, líquido 316.66, aprovação APPROVED, outro tenant 404/404, home 200.
+
+## AGZ-S7: Controlo de custos (§6.5)
+- Migração `0007_costs`:
+  - `change_orders`.
+  - `cost_entries` para compromisso, realizado e pagamento. É append-only, com trigger; as correções fazem-se só por estorno.
+  - `cost_forecasts`, também append-only.
+- Fórmulas:
+  - Orçamento original = primeira revisão aprovada do BoQ.
+  - Orçamento atual = original + alterações aprovadas. As alterações pendentes não contam.
+  - EAC = realizado + ETC.
+  - Variação = atual − EAC.
+  - Sem ETC registada, EAC e variação ficam NÃO DISPONÍVEL.
+- Regras:
+  - Moeda única: a do BoQ em vigor.
+  - Impostos, retenções e adiantamentos ficam fora deste quadro.
+  - Quem propõe uma ordem de alteração não a decide.
+  - Só o PM faz lançamentos.
+- Testes: 69/69 no `test:server`. O e2e local no browser mostrou EAC de 1 012 500,50 e variação de 86 874,50 MZN.
+- Preview `agoramoz-login-2c1cdopxw` (commit `ffdc879`), smoke test na Sandbox com a base Neon real:
+  - Sem BoQ, o orçamento aparece como NÃO DISPONÍVEL.
+  - Uma alteração pendente não muda o orçamento: o atual continua 1000.00.
+  - Decisão da alteração pelo autor: 403. Aprovação pelo PM: APPROVED.
+  - Lançamento feito por quem não é PM: 403. Lançamento em USD: CURRENCY_MISMATCH.
+  - O estorno gera -0.20; um segundo estorno do mesmo lançamento é recusado.
+  - Valores: atual 1250.50, comprometido 600.00, realizado 400.10, pago 300.00, por pagar 100.10, EAC 1100.10, variação 150.40.
+  - Outro tenant recebe 404 e 404. Home 200.
+- Produção: PENDENTE (aguarda aprovação de Classe 3).
