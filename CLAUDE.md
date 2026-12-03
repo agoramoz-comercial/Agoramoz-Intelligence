@@ -27,7 +27,7 @@ O texto canónico está em `docs/agoramoz-os/FOUNDATION-v0.1.md`. Ler a secção
 - **Relatório de alterações (§31).** Incluir `files_created`, `files_modified`, `files_deleted`, `migrations_created`, `tests_created`, `commands_executed`, `commands_not_executed` e `risks_open`.
 
 ## Mapa do repositório
-- `src/`: frontend React 18, Vite e framer-motion (login, onboarding, dashboard). Publicado em https://agoramoz-login.vercel.app. A autenticação de demonstração (`admin`/`admin01`) vive no cliente e **não** é segurança real.
+- `src/`: frontend React 18, Vite e framer-motion (login, onboarding, dashboard). Publicado em https://agoramoz-login.vercel.app. `src/lib/api.ts` é o cliente da API e da sessão. Login, registo e recuperação de senha estão ligados à API real (AGZ-S1); `admin`/`admin01` foi removido.
 - `server/`: API Hono com Postgres (monólito modular).
   - `db/migrations/*.sql`: schema.
   - `db/client.ts`: PGlite (desenvolvimento e testes) e pg Pool (produção).
@@ -40,6 +40,7 @@ O texto canónico está em `docs/agoramoz-os/FOUNDATION-v0.1.md`. Ler a secção
 - `api/[[...route]].ts`: adaptador Vercel **preparado, não publicado** (Classe 3).
 
 ## Comandos
+- `AGZ_AUTH_SECRET=$(openssl rand -hex 32) npm run dev:api` e `npm run dev`: API local na porta 8787 (PGlite persistente em `.data/`), com proxy `/api` no Vite.
 - `npm run test:server`: vitest com PGlite, sem serviços externos.
 - `npm run typecheck`: frontend e servidor.
 - `npm run build`: frontend.
