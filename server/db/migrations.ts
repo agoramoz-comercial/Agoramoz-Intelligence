@@ -366,4 +366,72 @@ BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsq
 CREATE TRIGGER cost_entries_no_change BEFORE UPDATE OR DELETE ON cost_entries FOR EACH ROW EXECUTE FUNCTION cost_append_only();
 CREATE TRIGGER cost_forecasts_no_change BEFORE UPDATE OR DELETE ON cost_forecasts FOR EACH ROW EXECUTE FUNCTION cost_append_only();
 ` },
+  { id: '0008_schedule', sql: `-- AGZ-S8: schedule (§6.3). Calendar days. Baselines are immutable snapshots; a new one needs reason + independent approval.
+CREATE TABLE activities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  code text NOT NULL,
+  name text NOT NULL,
+  wbs text,
+  duration_days int NOT NULL CHECK (duration_days >= 0 AND duration_days <= 3650),
+  planned_start date,
+  actual_start date,
+  actual_finish date,
+  reported_pct numeric(5,2) NOT NULL DEFAULT 0 CHECK (reported_pct BETWEEN 0 AND 100),
+  reported_by uuid REFERENCES users(id),
+  reported_at timestamptz,
+  report_status text NOT NULL DEFAULT 'NONE' CHECK (report_status IN ('NONE','REPORTED','APPROVED','RETURNED')),
+  approved_pct numeric(5,2) NOT NULL DEFAULT 0 CHECK (approved_pct BETWEEN 0 AND 100),
+  approved_by uuid REFERENCES users(id),
+  approved_at timestamptz,
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, code),
+  CHECK (actual_finish IS NULL OR (actual_start IS NOT NULL AND actual_finish >= actual_start))
+);
+CREATE TABLE activity_links (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  pred_id uuid NOT NULL REFERENCES activities(id),
+  succ_id uuid NOT NULL REFERENCES activities(id),
+  type text NOT NULL CHECK (type IN ('FS','SS','FF','SF')),
+  lag_days int NOT NULL DEFAULT 0 CHECK (lag_days BETWEEN -365 AND 365),
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pred_id, succ_id),
+  CHECK (pred_id <> succ_id)
+);
+CREATE TABLE schedule_baselines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  number int NOT NULL,
+  reason text NOT NULL,
+  status text NOT NULL DEFAULT 'PROPOSED' CHECK (status IN ('PROPOSED','APPROVED','REJECTED')),
+  project_start date NOT NULL,
+  project_finish date NOT NULL,
+  decision_reason text,
+  created_by uuid NOT NULL REFERENCES users(id),
+  decided_by uuid REFERENCES users(id),
+  decided_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, number)
+);
+CREATE TABLE baseline_activities (
+  baseline_id uuid NOT NULL REFERENCES schedule_baselines(id),
+  tenant_id uuid NOT NULL,
+  activity_id uuid NOT NULL REFERENCES activities(id),
+  code text NOT NULL,
+  duration_days int NOT NULL,
+  start_date date NOT NULL,
+  finish_date date NOT NULL,
+  PRIMARY KEY (baseline_id, activity_id)
+);
+CREATE FUNCTION baseline_immutable() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'baseline_activities is immutable'; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER baseline_activities_no_change BEFORE UPDATE OR DELETE ON baseline_activities FOR EACH ROW EXECUTE FUNCTION baseline_immutable();
+` },
 ]

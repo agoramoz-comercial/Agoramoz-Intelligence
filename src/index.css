@@ -401,3 +401,9 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
 .cs-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .cs-inline { display: inline-flex; gap: 6px; }
 .cs-rev td { opacity: .6; }
+
+/* AGZ-S8: schedule */
+.sc-table td { white-space: nowrap; }
+.sc-table .sc-crit td:first-child { color: #ff8a80; font-weight: 700; }
+.sc-act { display: flex; gap: 6px; align-items: center; }
+.sc-links span { margin-right: 12px; }

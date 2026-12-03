@@ -16,6 +16,7 @@ import { createDocument, publishVersion, getDocument, downloadVersion, listDocum
 import { createBoqVersion, listBoqVersions, getBoqVersion, addBoqItem, updateBoqItem, removeBoqItem, approveBoqVersion,
   createMeasurement, listMeasurements, getMeasurement, setMeasurementLine, transitionMeasurement, M_ACTIONS } from './modules/boq.js'
 import { costSummary, addEntry, reverseEntry, listEntries, addForecast, createChangeOrder, listChangeOrders, decideChangeOrder } from './modules/costs.js'
+import { getSchedule, createActivity, updateActivity, addLink, removeLink, reportProgress, decideProgress, proposeBaseline, listBaselines, decideBaseline } from './modules/schedule.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
 import { authService } from './modules/auth.js'
@@ -199,6 +200,29 @@ export function createApp(deps: AppDeps) {
   app.post('/change-orders/:id/decision', async (c) => {
     const b = await body(c, z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(2000).optional() }))
     return c.json(await decideChangeOrder(deps.db, ctx(c), c.req.param('id'), b.decision, b.reason))
+  })
+  // AGZ-S8: schedule (§6.3)
+  const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(Date.parse(v + 'T00:00:00Z')), 'Data inválida.')
+  const qtz = (c: Context) => { const v = c.req.query('tz') ?? 'Africa/Maputo'; const r = tz.safeParse(v); if (!r.success) throw new AppError(422, 'VALIDATION_ERROR', 'Fuso horário inválido.'); return v }
+  app.get('/projects/:id/schedule', async (c) => c.json(await getSchedule(deps.db, ctx(c), c.req.param('id'), qtz(c))))
+  app.post('/projects/:id/activities', async (c) => c.json(await createActivity(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    code: str(1, 40), name: str(2, 300), wbs: z.string().max(80).optional(), durationDays: z.number().int().min(0).max(3650), plannedStart: date.optional() }))), 201))
+  app.patch('/activities/:id', async (c) => c.json(await updateActivity(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    name: str(2, 300).optional(), wbs: z.string().max(80).nullable().optional(), durationDays: z.number().int().min(0).max(3650).optional(), plannedStart: date.nullable().optional() })))))
+  app.post('/projects/:id/activity-links', async (c) => c.json(await addLink(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    predId: z.string().uuid(), succId: z.string().uuid(), type: z.enum(['FS', 'SS', 'FF', 'SF']), lagDays: z.number().int().min(-365).max(365).default(0) }))), 201))
+  app.delete('/activity-links/:id', async (c) => c.json(await removeLink(deps.db, ctx(c), c.req.param('id'))))
+  app.post('/activities/:id/progress', async (c) => c.json(await reportProgress(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    pct: z.string().regex(/^\d{1,3}(\.\d{1,2})?$/).refine((v) => Number(v) <= 100, 'Entre 0 e 100.'), actualStart: date.nullable().optional(), actualFinish: date.nullable().optional(), tz })))))
+  app.post('/activities/:id/progress/decision', async (c) => {
+    const b = await body(c, z.object({ decision: z.enum(['approve', 'return']), reason: z.string().max(2000).optional() }))
+    return c.json(await decideProgress(deps.db, ctx(c), c.req.param('id'), b.decision, b.reason))
+  })
+  app.post('/projects/:id/baselines', async (c) => c.json(await proposeBaseline(deps.db, ctx(c), c.req.param('id'), (await body(c, z.object({ reason: str(3, 2000) }))).reason), 201))
+  app.get('/projects/:id/baselines', async (c) => c.json({ data: await listBaselines(deps.db, ctx(c), c.req.param('id')) }))
+  app.post('/baselines/:id/decision', async (c) => {
+    const b = await body(c, z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(2000).optional() }))
+    return c.json(await decideBaseline(deps.db, ctx(c), c.req.param('id'), b.decision, b.reason))
   })
   app.get('/projects/:id/members', async (c) => c.json({ data: await listProjectMembers(deps.db, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))

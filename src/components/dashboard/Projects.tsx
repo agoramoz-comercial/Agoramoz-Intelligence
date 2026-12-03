@@ -5,6 +5,7 @@ import DailyLogs from './DailyLogs'
 import Quality from './Quality'
 import Boq from './Boq'
 import Costs from './Costs'
+import Schedule from './Schedule'
 
 interface Project { id: string; code: string; name: string; my_role?: string }
 interface Doc { id: string; code: string; title: string; status: string; current_revision: number; filename: string; size_bytes: number; updated_at: string }
@@ -47,7 +48,7 @@ export default function Projects({ tenantKey }: { tenantKey: string }) {
 }
 
 function ProjectView({ p, back }: { p: Project; back: () => void }) {
-  const [tab, setTab] = useState<'docs' | 'rfis' | 'logs' | 'qa' | 'boq' | 'costs'>('docs')
+  const [tab, setTab] = useState<'docs' | 'rfis' | 'logs' | 'qa' | 'boq' | 'costs' | 'plan'>('docs')
   return (
     <div className="panel">
       <h2><button type="button" className="pj-back" onClick={back} aria-label="Voltar">←</button> {p.code} · {p.name}</h2>
@@ -58,8 +59,9 @@ function ProjectView({ p, back }: { p: Project; back: () => void }) {
         <button type="button" role="tab" aria-selected={tab === 'qa'} onClick={() => setTab('qa')}>Qualidade</button>
         <button type="button" role="tab" aria-selected={tab === 'boq'} onClick={() => setTab('boq')}>BoQ e medições</button>
         <button type="button" role="tab" aria-selected={tab === 'costs'} onClick={() => setTab('costs')}>Custos</button>
+        <button type="button" role="tab" aria-selected={tab === 'plan'} onClick={() => setTab('plan')}>Cronograma</button>
       </div>
-      {tab === 'docs' ? <ProjectDocs p={p} /> : tab === 'rfis' ? <Rfis projectId={p.id} /> : tab === 'logs' ? <DailyLogs projectId={p.id} /> : tab === 'qa' ? <Quality projectId={p.id} /> : tab === 'boq' ? <Boq projectId={p.id} /> : <Costs projectId={p.id} />}
+      {tab === 'docs' ? <ProjectDocs p={p} /> : tab === 'rfis' ? <Rfis projectId={p.id} /> : tab === 'logs' ? <DailyLogs projectId={p.id} /> : tab === 'qa' ? <Quality projectId={p.id} /> : tab === 'boq' ? <Boq projectId={p.id} /> : tab === 'costs' ? <Costs projectId={p.id} /> : <Schedule projectId={p.id} />}
     </div>
   )
 }
