@@ -91,3 +91,15 @@ export async function downloadVersion(deps: DocDeps, ctx: Ctx, documentId: strin
     projectId: doc.project_id, next: { revision } }))
   return { ...v, bytes }
 }
+
+export async function listDocuments(deps: DocDeps, ctx: Ctx, projectId: string) {
+  await requireProject(deps.db, ctx, projectId, 'project.read')
+  const { rows } = await deps.db.query(
+    `SELECT d.id, d.code, d.title, d.status, d.created_at,
+            v.revision AS current_revision, v.filename, v.mime, v.size_bytes::int AS size_bytes, v.created_at AS updated_at
+       FROM documents d
+       JOIN document_versions v ON v.document_id = d.id AND v.status = 'CURRENT'
+      WHERE d.project_id = $1 AND d.tenant_id = $2
+      ORDER BY d.code`, [projectId, ctx.tenantId])
+  return rows
+}

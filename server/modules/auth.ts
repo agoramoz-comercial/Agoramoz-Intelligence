@@ -64,6 +64,25 @@ export function authService(db: Db, secret: string, limiter = new RateLimiter())
       return session(secret, u, m)
     },
 
+    async tenants(userId: string) {
+      const { rows } = await db.query<Membership>(
+        `SELECT m.tenant_id, t.name AS tenant_name, m.role FROM memberships m JOIN tenants t ON t.id = m.tenant_id
+          WHERE m.user_id = $1 ORDER BY t.name`, [userId])
+      return rows.map((m) => ({ id: m.tenant_id, name: m.tenant_name, role: m.role }))
+    },
+
+    /** Re-issues a session for another organization the user belongs to (membership re-checked server-side). */
+    async switchTenant(userId: string, fromTenantId: string, tenantId: string, cid: string) {
+      const u = (await db.query<{ id: string; email: string; name: string }>(`SELECT id, email, name FROM users WHERE id = $1`, [userId])).rows[0]
+      const m = (await db.query<Membership>(
+        `SELECT m.tenant_id, t.name AS tenant_name, m.role FROM memberships m JOIN tenants t ON t.id = m.tenant_id
+          WHERE m.user_id = $1 AND m.tenant_id::text = $2`, [userId, tenantId])).rows[0]
+      if (!u || !m) throw new AppError(404, 'NOT_FOUND', 'Organização não encontrado.')
+      await db.tx((q) => audit(q, { tenantId: m.tenant_id, userId, correlationId: cid },
+        { action: 'TENANT_SWITCHED', entityType: 'User', entityId: userId, previous: { tenantId: fromTenantId } }))
+      return session(secret, u, m)
+    },
+
     async me(userId: string, tenantId: string) {
       const r = (await db.query<{ id: string; email: string; name: string; tenant_name: string; role: string }>(
         `SELECT u.id, u.email, u.name, t.name AS tenant_name, m.role FROM users u

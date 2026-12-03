@@ -180,3 +180,8 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - Sem MFA nem OIDC.
 - O rate limit vive em memória, por instância.
 - A recuperação de senha não envia e-mail.
+
+## AGZ-S2 — Painel ligado a projetos e documentos reais (2026-12-03)
+- API: `GET /auth/tenants`, `POST /auth/switch` (membership revalidada no servidor, auditoria `TENANT_SWITCHED`), `GET /projects/:id/documents` (revisão CURRENT, filtro por tenant e ABAC de projeto).
+- UI: secção Projetos (criar e abrir), documentos (upload com arrastar e largar, nova revisão com motivo, download autenticado), seletor de organização no cabeçalho. O "admin" fixo foi removido.
+- Evidência: 43 testes (5 novos, incluindo adversariais: outro tenant → 404, não membro do projeto → 404, troca para organização alheia → 404). E2E em browser local: projeto criado, rev. 1 → rev. 2, download, troca de organização sem fuga de dados.

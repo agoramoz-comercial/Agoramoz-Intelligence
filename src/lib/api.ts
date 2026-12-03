@@ -63,3 +63,30 @@ export const auth = {
   me: () => api<Pick<Session, 'user' | 'tenant'>>('/auth/me'),
   logout: () => session.clear(),
 }
+
+/** Multipart upload (browser sets the boundary). */
+export async function upload<T>(path: string, form: FormData): Promise<T> {
+  const s = session.get()
+  let res: Response
+  try { res = await fetch(BASE + path, { method: 'POST', headers: s ? { authorization: `Bearer ${s.token}` } : {}, body: form }) }
+  catch { throw new ApiError(0, 'NETWORK', 'Sem ligação ao servidor.') }
+  const data = await res.json().catch(() => null)
+  if (!res.ok) { const e = data?.error ?? {}; if (res.status === 401) session.clear(); throw new ApiError(res.status, e.code ?? 'HTTP_' + res.status, e.message ?? 'Erro inesperado.') }
+  return data as T
+}
+
+/** Authenticated download: fetch → blob → temporary object URL. */
+export async function download(path: string, filename: string) {
+  const s = session.get()
+  const res = await fetch(BASE + path, { headers: s ? { authorization: `Bearer ${s.token}` } : {} })
+  if (!res.ok) throw new ApiError(res.status, 'DOWNLOAD_FAILED', 'Não foi possível descarregar o ficheiro.')
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export interface Org { id: string; name: string; role: string }
+export const orgs = {
+  list: () => api<{ data: Org[] }>('/auth/tenants').then((r) => r.data),
+  switch: (tenantId: string) => api<Session>('/auth/switch', { method: 'POST', body: { tenantId } }).then((s) => (session.set(s), s)),
+}

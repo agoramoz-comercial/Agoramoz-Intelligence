@@ -4,6 +4,8 @@ import AuroraCanvas from '../AuroraCanvas'
 import Logo from '../Logo'
 import Sidebar, { items, type Section } from './Sidebar'
 import WaveChart from './WaveChart'
+import Projects from './Projects'
+import { session, orgs, type Org } from '../../lib/api'
 import { ranges, hourly, curves, upcoming, alerts, goalsList, monthly, type Range } from './data'
 
 const ease = [0.16, 1, 0.3, 1] as const
@@ -187,6 +189,10 @@ function Settings({ motionOn, setMotionOn }: { motionOn: boolean; setMotionOn: (
 
 export default function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [section, setSection] = useState<Section>('overview')
+  const [me, setMe] = useState(session.get())
+  const [orgList, setOrgList] = useState<Org[]>([])
+  useEffect(() => { orgs.list().then(setOrgList).catch(() => setOrgList([])) }, [])
+  const switchOrg = (id: string) => orgs.switch(id).then(setMe).catch(() => undefined)
   const [range, setRange] = useState<Range>('7d')
   const [done, setDone] = useState<string[]>([])
   const [bgOn, setBgOn] = useState(true)
@@ -205,13 +211,17 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
           transition={{ duration: 1.1, ease }}>
           <header className="dash-top">
             <Logo light />
-            <div className="who"><span className="av">A</span><span>admin</span><button type="button" onClick={onLogout}>Sair</button></div>
+            <div className="who"><span className="av">{(me?.user.name ?? '?').charAt(0).toUpperCase()}</span><span>{me?.user.name ?? 'NÃO DISPONÍVEL'}</span>
+              {orgList.length > 1 ? (
+                <select aria-label="Organização" value={me?.tenant.id} onChange={(e) => switchOrg(e.target.value)}>{orgList.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+              ) : <span className="pj-muted">{me?.tenant.name}</span>}<button type="button" onClick={onLogout}>Sair</button></div>
           </header>
           <AnimatePresence mode="wait" custom={dir}>
             <motion.div key={section} custom={dir}
               initial={{ opacity: 0, y: dir * 30, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: dir * -30, filter: 'blur(10px)', transition: { duration: 0.28 } }} transition={{ duration: 0.6, ease }}>
               {section === 'overview' && <Overview range={range} setRange={setRange} industry={industry} />}
+              {section === 'projects' && <Projects tenantKey={me?.tenant.id ?? ''} />}
               {section === 'alerts' && <Alerts done={done} toggle={(t) => setDone((d) => d.includes(t) ? d.filter((x) => x !== t) : [...d, t])} />}
               {section === 'goals' && <Goals />}
               {section === 'reports' && <Reports />}

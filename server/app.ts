@@ -7,7 +7,7 @@ import { verify } from './auth/token.js'
 import type { Ctx, TenantRole } from './authz/policy.js'
 import { AppError } from './http/errors.js'
 import { createProject, listProjects, addProjectMember } from './modules/projects.js'
-import { createDocument, publishVersion, getDocument, downloadVersion } from './modules/documents.js'
+import { createDocument, publishVersion, getDocument, downloadVersion, listDocuments } from './modules/documents.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
 import { authService } from './modules/auth.js'
@@ -88,6 +88,12 @@ export function createApp(deps: AppDeps) {
   }
 
   app.get('/auth/me', async (c) => c.json(await auth.me(ctx(c).userId, ctx(c).tenantId)))
+  app.get('/auth/tenants', async (c) => c.json({ data: await auth.tenants(ctx(c).userId) }))
+  app.post('/auth/switch', async (c) => {
+    const { tenantId } = await body(c, z.object({ tenantId: z.string().uuid() }))
+    return c.json(await auth.switchTenant(ctx(c).userId, ctx(c).tenantId, tenantId, c.get('cid')))
+  })
+  app.get('/projects/:id/documents', async (c) => c.json({ data: await listDocuments(docs, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))
   app.post('/projects', async (c) => c.json(await createProject(deps.db, ctx(c), await body(c, S.project)), 201))
   app.get('/projects', async (c) => c.json({ data: await listProjects(deps.db, ctx(c)) }))
