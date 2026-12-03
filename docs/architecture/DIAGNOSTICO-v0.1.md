@@ -257,3 +257,35 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
   - Valores: atual 1250.50, comprometido 600.00, realizado 400.10, pago 300.00, por pagar 100.10, EAC 1100.10, variação 150.40.
   - Outro tenant recebe 404 e 404. Home 200.
 - Produção (aprovada pelo utilizador com "avance"): `agoramoz-login-bs5kukjtz`, READY, em https://agoramoz-login.vercel.app. O smoke test na Sandbox (2026-12-03) deu os mesmos resultados do preview: atual 1250.50, EAC 1100.10, variação 150.40, SoD 403, USD recusado, estorno -0.20, outro tenant 404, home 200.
+
+## AGZ-S8: Cronograma (§6.3)
+- Migração `0008_schedule`:
+  - `activities` e `activity_links` (FS, SS, FF, SF, com lag de ±365 dias).
+  - `schedule_baselines` e `baseline_activities`. Esta última é imutável por trigger.
+- Cálculo (CPM em dias corridos; o calendário de trabalho fica NÃO DISPONÍVEL):
+  - planned_*, folga total e caminho crítico;
+  - baseline_* a partir do instantâneo aprovado;
+  - forecast_* a partir da data de corte, usando as datas reais e o progresso aprovado;
+  - variação de prazo em dias.
+- Regras:
+  - Dependências circulares são recusadas.
+  - 100 % exige data de conclusão real.
+  - As datas reais não podem estar no futuro nem ser inconsistentes entre si.
+  - O progresso reportado é distinto do aprovado; quem reporta não aprova.
+  - Uma baseline exige razão e a aprovação de outro PM.
+- Testes: 74/74 no `test:server`, incluindo o motor CPM.
+- E2E local no browser:
+  - caminho crítico A → B → M;
+  - ligação circular recusada;
+  - variação de −10 dias;
+  - progresso aprovado de 52,63 %.
+- Preview `agoramoz-login-1i8mua6po` (commit `6d1703a`), smoke test na Sandbox com a base Neon real:
+  - ciclo recusado (CIRCULAR_DEPENDENCY);
+  - engenheiro não planeia (403);
+  - o autor da baseline não a aprova (SoD); outro PM aprova (APPROVED);
+  - 100 % sem conclusão é recusado;
+  - o engenheiro não aprova progresso (403); o PM aprova;
+  - baseline e previsão corretas, variação de −10 dias, progresso aprovado de 52.63, caminho crítico ABM;
+  - outro tenant recebe 404 e 404;
+  - home 200.
+- Produção: PENDENTE (aguarda aprovação de Classe 3).
