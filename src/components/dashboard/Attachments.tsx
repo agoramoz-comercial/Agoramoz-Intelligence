@@ -13,13 +13,13 @@ function Thumb({ a }: { a: Att }) {
 /** Attachment gallery + uploader. `canAdd` comes from the server-computed state; the server re-checks on upload. */
 export default function Attachments({ items, endpoint, canAdd, photosOnly, onAdded }: { items: Att[]; endpoint: string; canAdd: boolean; photosOnly?: boolean; onAdded: () => void }) {
   const [file, setFile] = useState<File | null>(null), [caption, setCaption] = useState(''), [taken, setTaken] = useState('')
-  const [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [k, setK] = useState(0)
   const submit = async (e: FormEvent) => {
     e.preventDefault(); if (!file) return setErr('Escolha um ficheiro.')
     const fd = new FormData(); fd.append('file', file); if (caption.trim()) fd.append('caption', caption.trim())
     if (taken) fd.append('takenAt', new Date(taken).toISOString())
     setErr(''); setBusy(true)
-    try { await upload(endpoint, fd); setFile(null); setCaption(''); setTaken(''); onAdded() } catch (x) { setErr(x instanceof ApiError ? x.message : 'Erro inesperado.') } finally { setBusy(false) }
+    try { await upload(endpoint, fd); setFile(null); setCaption(''); setTaken(''); setK((x) => x + 1); onAdded() } catch (x) { setErr(x instanceof ApiError ? x.message : 'Erro inesperado.') } finally { setBusy(false) }
   }
   return (
     <div className="att">
@@ -34,7 +34,7 @@ export default function Attachments({ items, endpoint, canAdd, photosOnly, onAdd
       )}
       {canAdd && (
         <form className="pj-form" onSubmit={submit}>
-          <input type="file" aria-label="Anexo" accept={photosOnly ? '.png,.jpg,.jpeg' : '.pdf,.png,.jpg,.jpeg,.xlsx,.docx'} onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
+          <input key={k} type="file" aria-label="Anexo" accept={photosOnly ? '.png,.jpg,.jpeg' : '.pdf,.png,.jpg,.jpeg,.xlsx,.docx'} onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
           <input aria-label="Legenda" placeholder="Legenda" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={300} />
           {photosOnly && <label className="pj-inline">Tirada em <input type="datetime-local" aria-label="Tirada em" value={taken} onChange={(e) => setTaken(e.target.value)} /></label>}
           <button type="submit" disabled={busy}>{busy ? 'A enviar…' : photosOnly ? 'Juntar foto' : 'Anexar'}</button>

@@ -10,6 +10,8 @@ import { createProject, listProjects, addProjectMember, listProjectMembers } fro
 import { createRfi, listRfis, getRfi, transitionRfi, addRfiAttachment, RFI_ACTIONS } from './modules/rfis.js'
 import { createLog, listLogs, getLog, updateLog, transitionLog, addLogPhoto, LOG_ACTIONS } from './modules/dailyLogs.js'
 import { downloadAttachment } from './modules/attachments.js'
+import { createInspection, listInspections, getInspection, recordItem, completeInspection, addInspectionEvidence,
+  createNcr, listNcrs, getNcr, transitionNcr, addNcrEvidence, NCR_ACTIONS } from './modules/quality.js'
 import { createDocument, publishVersion, getDocument, downloadVersion, listDocuments } from './modules/documents.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
@@ -134,6 +136,25 @@ export function createApp(deps: AppDeps) {
       'content-type': a.mime, 'content-disposition': `${c.req.query('inline') === '1' && a.mime.startsWith('image/') ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.filename)}"`,
       'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store', 'x-content-sha256': a.sha256 } })
   })
+  app.post('/projects/:id/inspections', async (c) => c.json(await createInspection(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    title: z.string().trim().min(3).max(200), location: z.string().trim().max(120).optional(), discipline: z.string().trim().max(60).optional(),
+    holdPoint: z.boolean().optional(), items: z.array(z.string().trim().min(2).max(500)).min(1).max(100) }))), 201))
+  app.get('/projects/:id/inspections', async (c) => c.json({ data: await listInspections(deps.db, ctx(c), c.req.param('id')) }))
+  app.get('/inspections/:id', async (c) => c.json(await getInspection(deps.db, ctx(c), c.req.param('id'))))
+  app.patch('/inspections/:id/items/:itemId', async (c) => c.json(await recordItem(deps.db, ctx(c), c.req.param('id'), c.req.param('itemId'),
+    await body(c, z.object({ result: z.enum(['PASS', 'FAIL', 'NA']), note: z.string().max(2000).optional() })))))
+  app.post('/inspections/:id/complete', async (c) => c.json(await completeInspection(deps.db, ctx(c), c.req.param('id'))))
+  app.post('/inspections/:id/attachments', async (c) => { const a = await attForm(c); return c.json(await addInspectionEvidence(docs, ctx(c), c.req.param('id'), a.upload, a.meta), 201) })
+  app.post('/projects/:id/ncrs', async (c) => c.json(await createNcr(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    title: z.string().trim().min(3).max(200), description: z.string().trim().min(3).max(10000), severity: z.enum(['MINOR', 'MAJOR', 'CRITICAL']),
+    inspectionId: z.string().uuid().optional(), assigneeId: z.string().uuid().optional(), dueAt: z.string().datetime({ offset: true }).optional() }))), 201))
+  app.get('/projects/:id/ncrs', async (c) => c.json({ data: await listNcrs(deps.db, ctx(c), c.req.param('id')) }))
+  app.get('/ncrs/:id', async (c) => c.json(await getNcr(deps.db, ctx(c), c.req.param('id'))))
+  app.post('/ncrs/:id/transitions', async (c) => {
+    const b = await body(c, z.object({ action: z.enum(NCR_ACTIONS as [string, ...string[]]), text: z.string().max(10000).optional() }))
+    return c.json(await transitionNcr(deps.db, ctx(c), c.req.param('id'), b.action as never, b.text))
+  })
+  app.post('/ncrs/:id/attachments', async (c) => { const a = await attForm(c); return c.json(await addNcrEvidence(docs, ctx(c), c.req.param('id'), a.upload, a.meta), 201) })
   app.get('/projects/:id/members', async (c) => c.json({ data: await listProjectMembers(deps.db, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))
   app.post('/projects', async (c) => c.json(await createProject(deps.db, ctx(c), await body(c, S.project)), 201))

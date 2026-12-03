@@ -5,7 +5,7 @@ import { AppError, notFound } from '../http/errors.js'
 import { detectFile, sha256, type ObjectStorage } from '../storage/storage.js'
 import { audit } from './audit.js'
 
-export type EntityType = 'DAILY_LOG' | 'RFI'
+export type EntityType = 'DAILY_LOG' | 'RFI' | 'INSPECTION' | 'NCR'
 export interface AttDeps { db: Db; storage: ObjectStorage; maxBytes: number }
 export interface AttMeta { caption?: string; takenAt?: string }
 

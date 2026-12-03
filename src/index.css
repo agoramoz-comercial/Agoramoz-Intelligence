@@ -362,3 +362,15 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
 .att-grid li{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:12px;overflow:hidden}
 .att-grid img,.att-ph,.att-file{width:100%;aspect-ratio:4/3;object-fit:cover;display:grid;place-items:center;background:rgba(0,0,0,.25);font-size:32px}
 .att-cap{padding:8px;display:flex;flex-direction:column;gap:2px;font-size:12px}.att-cap span{opacity:.6}.att-cap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* AGZ-S5: quality */
+.st-FAIL{background:#b91c1c}.sev-MINOR{background:#475569}.sev-MAJOR{background:#b45309}.sev-CRITICAL{background:#991b1b}
+.qa-items{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px;counter-reset:qa}
+.qa-items li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border-left:3px solid rgba(255,255,255,.2)}
+.qa-items li>div:first-child{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
+.qa-items li.res-PASS{border-left-color:#22c55e}.qa-items li.res-FAIL{border-left-color:#ef4444}.qa-items li.res-NA{border-left-color:#94a3b8}
+.qa-note{margin:2px 0;color:#fca5a5;white-space:pre-wrap}
+.qa-btns{display:flex;gap:6px}.qa-btns button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer}
+.qa-btns button[aria-pressed=true]{background:#c1121f;border-color:#c1121f}
+.qa-items .pj-form{flex:1 1 100%;margin:0}
+.pj-pane .pj-tabs{margin-top:0}

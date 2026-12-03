@@ -197,4 +197,64 @@ CREATE FUNCTION attachments_no_delete() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'attachments are append-only'; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER attachments_immutable BEFORE DELETE ON attachments FOR EACH ROW EXECUTE FUNCTION attachments_no_delete();
 ` },
+  { id: '0005_quality', sql: `-- AGZ-S5: quality inspections (checklists, hold points) and NCRs (§6.11).
+CREATE TABLE inspections (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  number integer NOT NULL CHECK (number > 0),
+  title text NOT NULL,
+  location text,
+  discipline text,
+  hold_point boolean NOT NULL DEFAULT false,
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','PASSED','FAILED')),
+  created_by uuid NOT NULL REFERENCES users(id),
+  completed_by uuid REFERENCES users(id),
+  completed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, number),
+  UNIQUE (id, tenant_id),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id)
+);
+CREATE TABLE inspection_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  inspection_id uuid NOT NULL,
+  position integer NOT NULL,
+  description text NOT NULL,
+  result text NOT NULL DEFAULT 'PENDING' CHECK (result IN ('PENDING','PASS','FAIL','NA')),
+  note text,
+  updated_by uuid REFERENCES users(id),
+  updated_at timestamptz,
+  UNIQUE (inspection_id, position),
+  FOREIGN KEY (inspection_id, tenant_id) REFERENCES inspections(id, tenant_id)
+);
+CREATE TABLE ncrs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  number integer NOT NULL CHECK (number > 0),
+  title text NOT NULL,
+  description text NOT NULL,
+  severity text NOT NULL CHECK (severity IN ('MINOR','MAJOR','CRITICAL')),
+  inspection_id uuid,
+  root_cause text,
+  corrective_action text,
+  assignee_id uuid,
+  due_at timestamptz,
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN
+    ('OPEN','CONTAINED','ROOT_CAUSE_REVIEW','CORRECTIVE_ACTION_PENDING','READY_FOR_REINSPECTION','CLOSED','REJECTED')),
+  created_by uuid NOT NULL REFERENCES users(id),
+  closed_by uuid REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, number),
+  UNIQUE (id, tenant_id),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id),
+  FOREIGN KEY (inspection_id, tenant_id) REFERENCES inspections(id, tenant_id),
+  FOREIGN KEY (tenant_id, assignee_id) REFERENCES memberships(tenant_id, user_id)
+);
+ALTER TABLE attachments DROP CONSTRAINT attachments_entity_type_check;
+ALTER TABLE attachments ADD CONSTRAINT attachments_entity_type_check CHECK (entity_type IN ('DAILY_LOG','RFI','INSPECTION','NCR'));
+` },
 ]
