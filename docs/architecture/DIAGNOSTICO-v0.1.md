@@ -185,3 +185,5 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - API: `GET /auth/tenants`, `POST /auth/switch` (membership revalidada no servidor, auditoria `TENANT_SWITCHED`), `GET /projects/:id/documents` (revisão CURRENT, filtro por tenant e ABAC de projeto).
 - UI: secção Projetos (criar e abrir), documentos (upload com arrastar e largar, nova revisão com motivo, download autenticado), seletor de organização no cabeçalho. O "admin" fixo foi removido.
 - Evidência: 43 testes (5 novos, incluindo adversariais: outro tenant → 404, não membro do projeto → 404, troca para organização alheia → 404). E2E em browser local: projeto criado, rev. 1 → rev. 2, download, troca de organização sem fuga de dados.
+- Preview `agoramoz-login-blcvejiwp` (Neon + Blob reais), smoke via Vercel Sandbox: signup ×2 OK, `/auth/tenants` 200, upload 201, lista `[DOC-1, rev 1]`, lista por outro tenant 404, switch para organização alheia 404, home 200.
+- Produção: **PENDENTE de aprovação humana** (Classe 3).
