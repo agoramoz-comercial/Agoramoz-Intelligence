@@ -187,3 +187,10 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - Evidência: 43 testes (5 novos, incluindo adversariais: outro tenant → 404, não membro do projeto → 404, troca para organização alheia → 404). E2E em browser local: projeto criado, rev. 1 → rev. 2, download, troca de organização sem fuga de dados.
 - Preview `agoramoz-login-blcvejiwp` (Neon + Blob reais), smoke via Vercel Sandbox: signup ×2 OK, `/auth/tenants` 200, upload 201, lista `[DOC-1, rev 1]`, lista por outro tenant 404, switch para organização alheia 404, home 200.
 - Produção (aprovada pelo utilizador, 2026-12-03): `agoramoz-login-6ax9ecgmf` → https://agoramoz-login.vercel.app. Smoke idêntico ao preview: tudo verde (tenants 200, upload 201, lista rev 1, cross-tenant 404, switch alheio 404, home 200).
+
+## AGZ-S3 — RFIs (§6.9) (2026-12-03)
+- Migração `0003_rfis`: `rfis` (numeração sequencial por projeto, `due_at timestamptz`, impacto potencial prazo/custo, responsável com FK à membership do tenant) e `rfi_responses` (append-only por trigger).
+- Máquina de estados: DRAFT→OPEN (submit) →ANSWER_PENDING (acknowledge) →ANSWERED (answer, resposta oficial obrigatória) →UNDER_REVIEW (review) →ANSWER_PENDING (reopen, motivo obrigatório) | CLOSED (close); VOID só por PM/admin com motivo. Cada transição audita estado anterior/novo.
+- Papéis: criar = PM/DC/CONTRIBUTOR; responder = responsável ou PM; fechar/rever = autor ou PM; READ_ONLY e AUDITOR nunca agem. A resposta não é autorização de alteração (aviso na UI).
+- API: `POST/GET /projects/:id/rfis`, `GET /rfis/:id` (com `allowed` calculado no servidor), `POST /rfis/:id/transitions`, `GET /projects/:id/members`.
+- Evidência: 48 testes (5 novos de RFI: ciclo completo, permissões, isolamento cross-tenant e não-membro → 404, responsável alheio → 422, data sem fuso → 422). E2E browser: criar → submeter → assumir → responder → fechar.

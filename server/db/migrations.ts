@@ -109,4 +109,45 @@ CREATE TRIGGER audit_no_update BEFORE UPDATE OR DELETE ON audit_events
 ALTER TABLE users ADD COLUMN password_hash text;
 ALTER TABLE users ADD COLUMN password_updated_at timestamptz;
 ` },
+  { id: '0003_rfis', sql: `-- AGZ-S3: RFIs (§6.9). Responses are append-only; a response is NOT a change authorization.
+CREATE TABLE rfis (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  number integer NOT NULL CHECK (number > 0),
+  subject text NOT NULL,
+  question text NOT NULL,
+  discipline text,
+  location text,
+  impact_schedule boolean NOT NULL DEFAULT false,
+  impact_cost boolean NOT NULL DEFAULT false,
+  due_at timestamptz,
+  assignee_id uuid,
+  status text NOT NULL DEFAULT 'DRAFT' CHECK (status IN
+    ('DRAFT','OPEN','ANSWER_PENDING','ANSWERED','UNDER_REVIEW','CLOSED','VOID')),
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, number),
+  UNIQUE (id, tenant_id),
+  FOREIGN KEY (project_id, tenant_id) REFERENCES projects(id, tenant_id),
+  FOREIGN KEY (tenant_id, assignee_id) REFERENCES memberships(tenant_id, user_id)
+);
+CREATE INDEX rfis_project ON rfis (tenant_id, project_id, status);
+
+CREATE TABLE rfi_responses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  rfi_id uuid NOT NULL,
+  body text NOT NULL,
+  official boolean NOT NULL DEFAULT false,
+  author_id uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (rfi_id, tenant_id) REFERENCES rfis(id, tenant_id)
+);
+CREATE FUNCTION rfi_responses_immutable() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'rfi_responses is append-only'; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER rfi_responses_no_change BEFORE UPDATE OR DELETE ON rfi_responses
+  FOR EACH ROW EXECUTE FUNCTION rfi_responses_immutable();
+` },
 ]

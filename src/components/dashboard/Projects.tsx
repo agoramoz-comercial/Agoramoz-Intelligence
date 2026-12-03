@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { api, upload, download, ApiError } from '../../lib/api'
+import Rfis from './Rfis'
 
 interface Project { id: string; code: string; name: string; my_role?: string }
 interface Doc { id: string; code: string; title: string; status: string; current_revision: number; filename: string; size_bytes: number; updated_at: string }
@@ -22,7 +23,7 @@ export default function Projects({ tenantKey }: { tenantKey: string }) {
     catch (x) { setErr(msg(x)) }
   }
 
-  if (open) return <ProjectDocs p={open} back={() => setOpen(null)} />
+  if (open) return <ProjectView p={open} back={() => setOpen(null)} />
   return (
     <div className="panel">
       <h2>Projetos</h2>
@@ -41,7 +42,21 @@ export default function Projects({ tenantKey }: { tenantKey: string }) {
   )
 }
 
-function ProjectDocs({ p, back }: { p: Project; back: () => void }) {
+function ProjectView({ p, back }: { p: Project; back: () => void }) {
+  const [tab, setTab] = useState<'docs' | 'rfis'>('docs')
+  return (
+    <div className="panel">
+      <h2><button type="button" className="pj-back" onClick={back} aria-label="Voltar">←</button> {p.code} · {p.name}</h2>
+      <div className="pj-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'docs'} onClick={() => setTab('docs')}>Documentos</button>
+        <button type="button" role="tab" aria-selected={tab === 'rfis'} onClick={() => setTab('rfis')}>RFIs</button>
+      </div>
+      {tab === 'docs' ? <ProjectDocs p={p} /> : <Rfis projectId={p.id} />}
+    </div>
+  )
+}
+
+function ProjectDocs({ p }: { p: Project }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false), [drag, setDrag] = useState(false)
   const [meta, setMeta] = useState({ code: '', title: '' })
@@ -68,8 +83,7 @@ function ProjectDocs({ p, back }: { p: Project; back: () => void }) {
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDrag(false); const x = e.dataTransfer.files[0]; if (x) setFile(x) }
 
   return (
-    <div className="panel">
-      <h2><button type="button" className="pj-back" onClick={back} aria-label="Voltar">←</button> {p.code} · {p.name}</h2>
+    <div className="pj-pane">
       <form className="pj-form" onSubmit={submit}>
         <label className={'pj-drop' + (drag ? ' on' : '')} onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
           <input type="file" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} hidden />

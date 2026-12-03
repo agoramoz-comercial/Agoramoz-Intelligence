@@ -45,3 +45,11 @@ export async function addProjectMember(db: Db, ctx: Ctx, projectId: string, inpu
     return { projectId, userId: input.userId, role: input.role }
   })
 }
+
+export async function listProjectMembers(db: Db, ctx: Ctx, projectId: string) {
+  await requireProject(db, ctx, projectId, 'project.read')
+  const { rows } = await db.query(
+    `SELECT u.id, u.name, pm.role FROM project_members pm JOIN users u ON u.id = pm.user_id
+      WHERE pm.project_id = $1 AND pm.tenant_id = $2 ORDER BY u.name`, [projectId, ctx.tenantId])
+  return rows
+}

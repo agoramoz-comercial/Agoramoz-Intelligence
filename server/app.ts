@@ -6,7 +6,8 @@ import type { ObjectStorage } from './storage/storage.js'
 import { verify } from './auth/token.js'
 import type { Ctx, TenantRole } from './authz/policy.js'
 import { AppError } from './http/errors.js'
-import { createProject, listProjects, addProjectMember } from './modules/projects.js'
+import { createProject, listProjects, addProjectMember, listProjectMembers } from './modules/projects.js'
+import { createRfi, listRfis, getRfi, transitionRfi, RFI_ACTIONS } from './modules/rfis.js'
 import { createDocument, publishVersion, getDocument, downloadVersion, listDocuments } from './modules/documents.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
@@ -94,6 +95,20 @@ export function createApp(deps: AppDeps) {
     return c.json(await auth.switchTenant(ctx(c).userId, ctx(c).tenantId, tenantId, c.get('cid')))
   })
   app.get('/projects/:id/documents', async (c) => c.json({ data: await listDocuments(docs, ctx(c), c.req.param('id')) }))
+  const rfiIn = z.object({
+    subject: z.string().trim().min(3).max(200), question: z.string().trim().min(3).max(10000),
+    discipline: z.string().trim().max(60).optional(), location: z.string().trim().max(120).optional(),
+    dueAt: z.string().datetime({ offset: true }).optional(), assigneeId: z.string().uuid().optional(),
+    impactSchedule: z.boolean().optional(), impactCost: z.boolean().optional(),
+  })
+  app.post('/projects/:id/rfis', async (c) => c.json(await createRfi(deps.db, ctx(c), c.req.param('id'), await body(c, rfiIn)), 201))
+  app.get('/projects/:id/rfis', async (c) => c.json({ data: await listRfis(deps.db, ctx(c), c.req.param('id')) }))
+  app.get('/rfis/:id', async (c) => c.json(await getRfi(deps.db, ctx(c), c.req.param('id'))))
+  app.post('/rfis/:id/transitions', async (c) => {
+    const b = await body(c, z.object({ action: z.enum(RFI_ACTIONS as [string, ...string[]]), text: z.string().max(10000).optional() }))
+    return c.json(await transitionRfi(deps.db, ctx(c), c.req.param('id'), b.action as never, b.text))
+  })
+  app.get('/projects/:id/members', async (c) => c.json({ data: await listProjectMembers(deps.db, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))
   app.post('/projects', async (c) => c.json(await createProject(deps.db, ctx(c), await body(c, S.project)), 201))
   app.get('/projects', async (c) => c.json({ data: await listProjects(deps.db, ctx(c)) }))

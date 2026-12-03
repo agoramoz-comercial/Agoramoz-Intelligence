@@ -332,3 +332,22 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
 .panel>.pj-form,.panel>.pj-list,.panel>.pj-table,.panel>p,.panel>h2{align-self:stretch;width:100%}
 .pj-form{flex-direction:row}.pj-form input:not([type=file]){height:40px;flex:1 1 200px;align-self:center}
 .pj-form>b{flex:1 1 100%}
+
+/* AGZ-S3: RFIs */
+.panel>.pj-tabs,.panel>.pj-pane{align-self:stretch;width:100%}
+.pj-tabs{display:flex;gap:6px;margin:4px 0 10px}
+.pj-tabs button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:999px;padding:6px 14px;cursor:pointer}
+.pj-tabs button[aria-selected=true]{background:#c1121f;border-color:#c1121f}
+.pj-form textarea,.pj-form select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:10px;padding:8px 10px;flex:1 1 100%;min-height:70px;font:inherit}
+.pj-form select{min-height:40px;flex:1 1 200px}.pj-form select option{color:#111}
+.pj-inline{display:flex;gap:6px;align-items:center;font-size:13px;opacity:.9}
+.pj-inline input[type=datetime-local]{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:8px;padding:6px}
+.pj-row{cursor:pointer}.pj-row:hover td{background:rgba(255,255,255,.04)}
+.pj-link{background:none;border:0;color:inherit;opacity:.8;cursor:pointer;padding:0;margin-bottom:6px}
+.rfi-st{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.12);margin-left:6px;vertical-align:middle;white-space:nowrap}
+.st-OPEN,.st-ANSWER_PENDING{background:#b45309}.st-ANSWERED,.st-UNDER_REVIEW{background:#1d4ed8}.st-CLOSED{background:#15803d}.st-VOID{background:#555;text-decoration:line-through}
+.rfi-meta{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:14px}.rfi-meta dt{opacity:.6}.rfi-meta dd{margin:0}
+.rfi-q{white-space:pre-wrap}
+.rfi-ans{margin:6px 0;padding:10px 12px;border-left:3px solid #e63946;background:rgba(255,255,255,.04);border-radius:8px;white-space:pre-wrap}
+.rfi-ans footer{font-size:12px;opacity:.6;margin-top:4px}.rfi-note{font-size:12px}
+@media (max-width:600px){.rfi-meta{grid-template-columns:1fr}}
