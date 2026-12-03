@@ -229,4 +229,4 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
   - retenção de 5 % = 16.67; líquido 316.66
   - outro tenant recebe 404
   - home 200
-- Produção: PENDENTE (aguarda aprovação de Classe 3).
+- Produção (aprovada pelo utilizador com "avance"): `agoramoz-login-b2q9t31t1`, READY, servida em https://agoramoz-login.vercel.app. Smoke test na Sandbox (2026-12-03) igual ao do preview: 4115.18, o autor não aprova (403), excesso bloqueado, retenção 16.67, líquido 316.66, aprovação APPROVED, outro tenant 404/404, home 200.
