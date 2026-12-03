@@ -15,6 +15,7 @@ import { createInspection, listInspections, getInspection, recordItem, completeI
 import { createDocument, publishVersion, getDocument, downloadVersion, listDocuments } from './modules/documents.js'
 import { createBoqVersion, listBoqVersions, getBoqVersion, addBoqItem, updateBoqItem, removeBoqItem, approveBoqVersion,
   createMeasurement, listMeasurements, getMeasurement, setMeasurementLine, transitionMeasurement, M_ACTIONS } from './modules/boq.js'
+import { costSummary, addEntry, reverseEntry, listEntries, addForecast, createChangeOrder, listChangeOrders, decideChangeOrder } from './modules/costs.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
 import { authService } from './modules/auth.js'
@@ -180,6 +181,24 @@ export function createApp(deps: AppDeps) {
   app.post('/measurements/:id/transitions', async (c) => {
     const b = await body(c, z.object({ action: z.enum(M_ACTIONS as [string, ...string[]]), reason: z.string().max(2000).optional() }))
     return c.json(await transitionMeasurement(deps.db, ctx(c), c.req.param('id'), b.action as never, b.reason))
+  })
+  // AGZ-S7: costs (§6.5). Amounts are decimal strings with 2 places at most.
+  const amt = z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, 'Valor inválido (até 2 casas decimais, ponto como separador).')
+  const cur3 = z.enum(['MZN', 'USD', 'EUR', 'ZAR'])
+  app.get('/projects/:id/costs', async (c) => c.json(await costSummary(deps.db, ctx(c), c.req.param('id'))))
+  app.get('/projects/:id/cost-entries', async (c) => c.json({ data: await listEntries(deps.db, ctx(c), c.req.param('id')) }))
+  app.post('/projects/:id/cost-entries', async (c) => c.json(await addEntry(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    kind: z.enum(['COMMITMENT', 'ACTUAL', 'PAYMENT']), amount: amt, currency: cur3, entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timezone: tz,
+    description: str(2, 500), counterparty: z.string().max(200).optional(), reference: z.string().max(100).optional(), boqCode: z.string().max(40).optional() }))), 201))
+  app.post('/cost-entries/:id/reverse', async (c) => c.json(await reverseEntry(deps.db, ctx(c), c.req.param('id'), (await body(c, z.object({ reason: str(3, 1000) }))).reason), 201))
+  app.post('/projects/:id/cost-forecasts', async (c) => c.json(await addForecast(deps.db, ctx(c), c.req.param('id'),
+    await body(c, z.object({ etc: amt, currency: cur3, basis: str(3, 2000) }))), 201))
+  app.post('/projects/:id/change-orders', async (c) => c.json(await createChangeOrder(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    title: str(3, 200), justification: str(3, 4000), amount: z.string().regex(/^-?\d{1,16}(\.\d{1,2})?$/).refine((v) => !/^-?0+(\.0+)?$/.test(v), 'Valor não pode ser zero.'), currency: cur3 }))), 201))
+  app.get('/projects/:id/change-orders', async (c) => c.json({ data: await listChangeOrders(deps.db, ctx(c), c.req.param('id')) }))
+  app.post('/change-orders/:id/decision', async (c) => {
+    const b = await body(c, z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().max(2000).optional() }))
+    return c.json(await decideChangeOrder(deps.db, ctx(c), c.req.param('id'), b.decision, b.reason))
   })
   app.get('/projects/:id/members', async (c) => c.json({ data: await listProjectMembers(deps.db, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))

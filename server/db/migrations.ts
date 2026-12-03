@@ -315,4 +315,55 @@ CREATE TABLE measurement_lines (
   UNIQUE (measurement_id, item_id)
 );
 ` },
+  { id: '0007_costs', sql: `-- AGZ-S7: cost control (§6.5). Ledger is append-only; corrections are reversals. Money numeric + currency.
+CREATE TABLE change_orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  number int NOT NULL,
+  title text NOT NULL,
+  justification text NOT NULL,
+  amount numeric(20,2) NOT NULL,
+  currency char(3) NOT NULL,
+  status text NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('SUBMITTED','APPROVED','REJECTED')),
+  decision_reason text,
+  created_by uuid NOT NULL REFERENCES users(id),
+  decided_by uuid REFERENCES users(id),
+  decided_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, number)
+);
+CREATE TABLE cost_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  kind text NOT NULL CHECK (kind IN ('COMMITMENT','ACTUAL','PAYMENT')),
+  amount numeric(20,2) NOT NULL,
+  currency char(3) NOT NULL,
+  entry_date date NOT NULL,
+  timezone text NOT NULL,
+  counterparty text,
+  reference text,
+  description text NOT NULL,
+  boq_code text,
+  reverses_id uuid REFERENCES cost_entries(id),
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX cost_entries_one_reversal ON cost_entries(reverses_id) WHERE reverses_id IS NOT NULL;
+CREATE TABLE cost_forecasts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  etc numeric(20,2) NOT NULL CHECK (etc >= 0),
+  currency char(3) NOT NULL,
+  basis text NOT NULL,
+  created_by uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE FUNCTION cost_append_only() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER cost_entries_no_change BEFORE UPDATE OR DELETE ON cost_entries FOR EACH ROW EXECUTE FUNCTION cost_append_only();
+CREATE TRIGGER cost_forecasts_no_change BEFORE UPDATE OR DELETE ON cost_forecasts FOR EACH ROW EXECUTE FUNCTION cost_append_only();
+` },
 ]

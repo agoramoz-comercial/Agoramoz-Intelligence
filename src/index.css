@@ -391,3 +391,13 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
 .bq-qty { width: 9ch; text-align: right; }
 .bq-totals { display: grid; grid-template-columns: max-content max-content; gap: 4px 24px; margin: 14px 0; }
 .bq-totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* AGZ-S7: costs */
+.cs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+.cs-grid div { border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 10px; padding: 8px 12px; }
+.cs-grid dt { font-size: 12px; opacity: .75; }
+.cs-grid dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cs-grid .cs-neg dd { color: #ff8a80; }
+.cs-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.cs-inline { display: inline-flex; gap: 6px; }
+.cs-rev td { opacity: .6; }
