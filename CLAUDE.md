@@ -44,6 +44,7 @@ O texto canónico está em `docs/agoramoz-os/FOUNDATION-v0.1.md`. Ler a secção
 - `npm run test:server`: vitest com PGlite, sem serviços externos.
 - `npm run typecheck`: frontend e servidor.
 - `npm run build`: frontend.
+- Deploy (via oficial, CLI): preview `npx vercel deploy --yes --scope samussenes-projects --project agoramoz-login`; produção acrescenta `--prod` e exige aprovação humana explícita (Classe 3). Smoke via Vercel Sandbox antes e depois.
 - Variáveis de ambiente do servidor: `AGZ_AUTH_SECRET` (≥ 32 caracteres, nunca no código), `DATABASE_URL` e `BLOB_READ_WRITE_TOKEN` (produção).
 
 ## Convenções
