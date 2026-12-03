@@ -48,6 +48,7 @@ export async function pgPoolDb(connectionString: string): Promise<Db> {
 }
 
 export async function migrate(db: Db) {
-  const file = fileURLToPath(new URL('./migrations/0001_init.sql', import.meta.url))
-  await db.exec(readFileSync(file, 'utf8'))
+  for (const m of ['0001_init.sql', '0002_auth.sql']) {
+    await db.exec(readFileSync(fileURLToPath(new URL(`./migrations/${m}`, import.meta.url)), 'utf8'))
+  }
 }

@@ -10,6 +10,7 @@ import { createProject, listProjects, addProjectMember } from './modules/project
 import { createDocument, publishVersion, getDocument, downloadVersion } from './modules/documents'
 import { inviteMember } from './modules/tenancy'
 import { listAudit } from './modules/audit'
+import { authService } from './modules/auth'
 
 export interface AppDeps { db: Db; storage: ObjectStorage; secret: string; maxUploadBytes?: number }
 type Env = { Variables: { ctx: Ctx; cid: string } }
@@ -23,6 +24,10 @@ const S = {
     role: z.enum(['TENANT_OWNER', 'TENANT_ADMIN', 'MEMBER', 'AUDITOR']) }),
   docMeta: z.object({ code, title: z.string().trim().min(2).max(300) }),
   version: z.object({ reason: z.string().trim().min(3).max(1000) }),
+  login: z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(256), tenantId: z.string().uuid().optional() }),
+  signup: z.object({ name: z.string().trim().min(2).max(200), email: z.string().trim().email().max(254),
+    company: z.string().trim().min(2).max(200), password: z.string().min(8).max(256)
+      .refine((p) => /[A-Za-z]/.test(p) && /[^A-Za-z]/.test(p), 'A senha precisa de letras e números ou símbolos.') }),
 }
 
 export function createApp(deps: AppDeps) {
@@ -50,9 +55,19 @@ export function createApp(deps: AppDeps) {
 
   app.get('/health', (c) => c.json({ ok: true }))
 
+  const auth = authService(deps.db, deps.secret)
+  const PUBLIC = ['/health', '/auth/login', '/auth/signup', '/auth/forgot']
+  const parse = async <T extends z.ZodTypeAny>(c: Context<Env>, s: T): Promise<z.infer<T>> =>
+    s.parse(await c.req.json().catch(() => { throw new AppError(400, 'INVALID_JSON', 'JSON inválido.') }))
+  const ip = (c: Context<Env>) => c.req.header('x-forwarded-for')?.split(',')[0].trim() || 'local'
+  app.post('/auth/signup', async (c) => c.json(await auth.signup(await parse(c, S.signup)), 201))
+  app.post('/auth/login', async (c) => c.json(await auth.login(await parse(c, S.login), ip(c), c.get('cid'))))
+  // Password reset needs an approved e-mail sender (Class 3) — NÃO DISPONÍVEL. Generic answer, no enumeration.
+  app.post('/auth/forgot', (c) => c.json({ accepted: true, delivery: 'NOT_CONFIGURED' }, 202))
+
   // Authentication: tenant comes from the signed token AND a live membership row.
   app.use('*', async (c, next) => {
-    if (c.req.path.endsWith('/health')) return next()
+    if (PUBLIC.some((p) => c.req.path.endsWith(p))) return next()
     const h = c.req.header('authorization') ?? ''
     const claims = verify(h.startsWith('Bearer ') ? h.slice(7) : '', deps.secret)
     const m = (await deps.db.query<{ role: TenantRole }>(
@@ -72,6 +87,7 @@ export function createApp(deps: AppDeps) {
     return { fields: f as Record<string, unknown>, upload: { filename: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } }
   }
 
+  app.get('/auth/me', async (c) => c.json(await auth.me(ctx(c).userId, ctx(c).tenantId)))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))
   app.post('/projects', async (c) => c.json(await createProject(deps.db, ctx(c), await body(c, S.project)), 201))
   app.get('/projects', async (c) => c.json({ data: await listProjects(deps.db, ctx(c)) }))

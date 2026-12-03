@@ -1,3 +1,4 @@
+import { auth, ApiError } from '../lib/api'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { motion, AnimatePresence, useAnimationControls, type Variants } from 'framer-motion'
 import Logo from './Logo'
@@ -10,9 +11,9 @@ const item: Variants = {
 }
 
 const T = {
-  'Português (BR)': { ue: 'E-mail ou usuário', up: 'Digite seu e-mail ou usuário', bad: 'Usuário ou senha incorretos.',  sh: 'Crie sua conta', ss: 'Comece grátis em menos de um minuto.', nm: 'Nome completo', nmp: 'Digite seu nome', ne: 'Digite seu nome.', cp: 'Confirmar senha', cpp: 'Repita sua senha', ce: 'As senhas não coincidem.', sb: 'Criar conta', sok: 'Conta criada', ha: 'Já tem uma conta?', li: 'Entrar', fh: 'Redefinir senha', fs: 'Enviaremos um link para você criar uma nova senha.', fb: 'Enviar link', fok: 'Verifique seu e-mail', fd: 'Se existir uma conta com esse e-mail, o link de redefinição chegará em alguns minutos.', bk: 'Voltar para o login', st: ['Fraca','Média','Forte'],  h: 'Bem-vindo(a) de volta', s: 'Acesse sua conta para continuar na Agoramoz.', e: 'E-mail', ep: 'Digite seu e-mail', p: 'Senha', pp: 'Digite sua senha', r: 'Lembrar-me por 30 dias', f: 'Esqueceu sua senha?', b: 'Entrar na conta', o: 'Ou continue com', g: 'Entrar com o Google', n: 'Não tem uma conta?', c: 'Cadastre-se gratuitamente', t: 'Conexão segura e criptografada (TLS)', ee: 'Digite um e-mail válido, como nome@empresa.com.', pe: 'A senha precisa ter pelo menos 6 caracteres.', ok: 'Conta acessada' },
-  'English': { ue: 'Email or username', up: 'Enter your email or username', bad: 'Incorrect username or password.',  sh: 'Create your account', ss: 'Get started free in under a minute.', nm: 'Full name', nmp: 'Enter your name', ne: 'Enter your name.', cp: 'Confirm password', cpp: 'Repeat your password', ce: 'Passwords do not match.', sb: 'Create account', sok: 'Account created', ha: 'Already have an account?', li: 'Sign in', fh: 'Reset password', fs: "We'll send you a link to create a new password.", fb: 'Send link', fok: 'Check your email', fd: 'If an account exists for that email, the reset link will arrive in a few minutes.', bk: 'Back to sign in', st: ['Weak','Fair','Strong'],  h: 'Welcome back', s: 'Sign in to your account to continue on Agoramoz.', e: 'Email', ep: 'Enter your email', p: 'Password', pp: 'Enter your password', r: 'Remember me for 30 days', f: 'Forgot your password?', b: 'Sign in', o: 'Or continue with', g: 'Sign in with Google', n: "Don't have an account?", c: 'Sign up for free', t: 'Secure, encrypted connection (TLS)', ee: 'Enter a valid email, like name@company.com.', pe: 'Password must be at least 6 characters.', ok: 'Signed in' },
-  'Français': { ue: 'E-mail ou identifiant', up: 'Saisissez votre e-mail ou identifiant', bad: 'Identifiant ou mot de passe incorrect.',  sh: 'Créez votre compte', ss: 'Commencez gratuitement en moins d’une minute.', nm: 'Nom complet', nmp: 'Saisissez votre nom', ne: 'Saisissez votre nom.', cp: 'Confirmer le mot de passe', cpp: 'Répétez le mot de passe', ce: 'Les mots de passe ne correspondent pas.', sb: 'Créer un compte', sok: 'Compte créé', ha: 'Déjà un compte ?', li: 'Se connecter', fh: 'Réinitialiser le mot de passe', fs: 'Nous vous enverrons un lien pour créer un nouveau mot de passe.', fb: 'Envoyer le lien', fok: 'Vérifiez votre e-mail', fd: 'Si un compte existe pour cet e-mail, le lien arrivera dans quelques minutes.', bk: 'Retour à la connexion', st: ['Faible','Moyen','Fort'],  h: 'Bon retour', s: 'Connectez-vous pour continuer sur Agoramoz.', e: 'E-mail', ep: 'Saisissez votre e-mail', p: 'Mot de passe', pp: 'Saisissez votre mot de passe', r: 'Se souvenir de moi 30 jours', f: 'Mot de passe oublié ?', b: 'Se connecter', o: 'Ou continuer avec', g: 'Continuer avec Google', n: 'Pas de compte ?', c: 'Inscrivez-vous gratuitement', t: 'Connexion sécurisée et chiffrée (TLS)', ee: 'Saisissez un e-mail valide.', pe: 'Au moins 6 caractères.', ok: 'Connecté' },
+  'Português (BR)': { ue: 'E-mail ou usuário', up: 'Digite seu e-mail ou usuário', bad: 'Usuário ou senha incorretos.',  sh: 'Crie sua conta', ss: 'Comece grátis em menos de um minuto.', nm: 'Nome completo', nmp: 'Digite seu nome', co: 'Empresa', cop: 'Nome da sua empresa', coe: 'Digite o nome da empresa.', net: 'Sem ligação ao servidor. Tente novamente.', lim: 'Demasiadas tentativas. Aguarde 15 minutos.', dup: 'Não foi possível criar a conta. Tente entrar ou redefinir a senha.', ne: 'Digite seu nome.', cp: 'Confirmar senha', cpp: 'Repita sua senha', ce: 'As senhas não coincidem.', sb: 'Criar conta', sok: 'Conta criada', ha: 'Já tem uma conta?', li: 'Entrar', fh: 'Redefinir senha', fs: 'Enviaremos um link para você criar uma nova senha.', fb: 'Enviar link', fok: 'Verifique seu e-mail', fd: 'Se existir uma conta com esse e-mail, o link de redefinição chegará em alguns minutos.', bk: 'Voltar para o login', st: ['Fraca','Média','Forte'],  h: 'Bem-vindo(a) de volta', s: 'Acesse sua conta para continuar na Agoramoz.', e: 'E-mail', ep: 'Digite seu e-mail', p: 'Senha', pp: 'Digite sua senha', r: 'Lembrar-me por 30 dias', f: 'Esqueceu sua senha?', b: 'Entrar na conta', o: 'Ou continue com', g: 'Entrar com o Google', n: 'Não tem uma conta?', c: 'Cadastre-se gratuitamente', t: 'Conexão segura e criptografada (TLS)', ee: 'Digite um e-mail válido, como nome@empresa.com.', pe: 'A senha precisa de 8+ caracteres, com letras e números.', ok: 'Conta acessada' },
+  'English': { ue: 'Email or username', up: 'Enter your email or username', bad: 'Incorrect username or password.',  sh: 'Create your account', ss: 'Get started free in under a minute.', nm: 'Full name', nmp: 'Enter your name', co: 'Company', cop: 'Your company name', coe: 'Enter your company name.', net: 'Cannot reach the server. Try again.', lim: 'Too many attempts. Wait 15 minutes.', dup: 'Could not create the account. Try signing in or resetting your password.', ne: 'Enter your name.', cp: 'Confirm password', cpp: 'Repeat your password', ce: 'Passwords do not match.', sb: 'Create account', sok: 'Account created', ha: 'Already have an account?', li: 'Sign in', fh: 'Reset password', fs: "We'll send you a link to create a new password.", fb: 'Send link', fok: 'Check your email', fd: 'If an account exists for that email, the reset link will arrive in a few minutes.', bk: 'Back to sign in', st: ['Weak','Fair','Strong'],  h: 'Welcome back', s: 'Sign in to your account to continue on Agoramoz.', e: 'Email', ep: 'Enter your email', p: 'Password', pp: 'Enter your password', r: 'Remember me for 30 days', f: 'Forgot your password?', b: 'Sign in', o: 'Or continue with', g: 'Sign in with Google', n: "Don't have an account?", c: 'Sign up for free', t: 'Secure, encrypted connection (TLS)', ee: 'Enter a valid email, like name@company.com.', pe: 'Password needs 8+ characters, with letters and numbers.', ok: 'Signed in' },
+  'Français': { ue: 'E-mail ou identifiant', up: 'Saisissez votre e-mail ou identifiant', bad: 'Identifiant ou mot de passe incorrect.',  sh: 'Créez votre compte', ss: 'Commencez gratuitement en moins d’une minute.', nm: 'Nom complet', nmp: 'Saisissez votre nom', co: 'Entreprise', cop: 'Nom de votre entreprise', coe: 'Saisissez le nom de l’entreprise.', net: 'Serveur injoignable. Réessayez.', lim: 'Trop de tentatives. Attendez 15 minutes.', dup: 'Impossible de créer le compte. Connectez-vous ou réinitialisez le mot de passe.', ne: 'Saisissez votre nom.', cp: 'Confirmer le mot de passe', cpp: 'Répétez le mot de passe', ce: 'Les mots de passe ne correspondent pas.', sb: 'Créer un compte', sok: 'Compte créé', ha: 'Déjà un compte ?', li: 'Se connecter', fh: 'Réinitialiser le mot de passe', fs: 'Nous vous enverrons un lien pour créer un nouveau mot de passe.', fb: 'Envoyer le lien', fok: 'Vérifiez votre e-mail', fd: 'Si un compte existe pour cet e-mail, le lien arrivera dans quelques minutes.', bk: 'Retour à la connexion', st: ['Faible','Moyen','Fort'],  h: 'Bon retour', s: 'Connectez-vous pour continuer sur Agoramoz.', e: 'E-mail', ep: 'Saisissez votre e-mail', p: 'Mot de passe', pp: 'Saisissez votre mot de passe', r: 'Se souvenir de moi 30 jours', f: 'Mot de passe oublié ?', b: 'Se connecter', o: 'Ou continuer avec', g: 'Continuer avec Google', n: 'Pas de compte ?', c: 'Inscrivez-vous gratuitement', t: 'Connexion sécurisée et chiffrée (TLS)', ee: 'Saisissez un e-mail valide.', pe: '8 caractères min., lettres et chiffres.', ok: 'Connecté' },
 }
 type Lang = keyof typeof T
 type View = 'login' | 'signup' | 'forgot'
@@ -71,10 +72,11 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     const bad = () => shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.45 } })
     if (n.e || n.p) { bad(); return }
     setState('loading')
-    await new Promise((r) => setTimeout(r, 1200))
-    // Demo-only credential check — replace with a real auth backend.
-    if (email.trim().toLowerCase() !== 'admin' || pass !== 'admin01') {
-      setState('idle'); setErrs({ p: t.bad }); bad(); return
+    try {
+      await auth.login(email.trim(), pass)
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : ''
+      setState('idle'); setErrs({ p: code === 'NETWORK' ? t.net : code === 'TOO_MANY_ATTEMPTS' ? t.lim : t.bad }); bad(); return
     }
     setState('done')
     setTimeout(() => onSuccess?.(), 700)
@@ -148,7 +150,7 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
       </motion.button>
       <motion.p variants={item} className="signup">{t.n} <button type="button" className="u link" onClick={() => setView('signup')}>{t.c}</button></motion.p>
       </motion.div>)}
-      {view === 'signup' && <SignupView key="signup" t={t} go={setView} />}
+      {view === 'signup' && <SignupView key="signup" t={t} go={setView} onSuccess={onSuccess} />}
       {view === 'forgot' && <ForgotView key="forgot" t={t} go={setView} />}
       </AnimatePresence>
       <motion.p variants={item} className="tls"><span className="ico">{I.shield}</span>{t.t}</motion.p>
@@ -181,8 +183,8 @@ function Back({ t, go }: { t: Tx; go: (v: View) => void }) {
   )
 }
 
-function SignupView({ t, go }: { t: Tx; go: (v: View) => void }) {
-  const [f, setF] = useState({ n: '', e: '', p: '', c: '' })
+function SignupView({ t, go, onSuccess }: { t: Tx; go: (v: View) => void; onSuccess?: () => void }) {
+  const [f, setF] = useState({ n: '', co: '', e: '', p: '', c: '' })
   const [errs, setErrs] = useState<Record<string, string | undefined>>({})
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle')
   const shake = useAnimationControls()
@@ -190,10 +192,19 @@ function SignupView({ t, go }: { t: Tx; go: (v: View) => void }) {
   const score = Math.min(3, (f.p.length >= 6 ? 1 : 0) + (/[A-Z]/.test(f.p) && /[a-z]/.test(f.p) ? 1 : 0) + (/[\d\W]/.test(f.p) && f.p.length >= 8 ? 1 : 0))
   const submit = async (ev: FormEvent) => {
     ev.preventDefault()
-    const n = { n: f.n.trim() ? undefined : t.ne, e: emailOk(f.e) ? undefined : t.ee, p: f.p.length >= 6 ? undefined : t.pe, c: f.c === f.p ? undefined : t.ce }
+    const n: Record<string, string | undefined> = { n: f.n.trim().length >= 2 ? undefined : t.ne, co: f.co.trim().length >= 2 ? undefined : t.coe, e: emailOk(f.e) ? undefined : t.ee, p: f.p.length >= 8 && /[A-Za-z]/.test(f.p) && /[^A-Za-z]/.test(f.p) ? undefined : t.pe, c: f.c === f.p ? undefined : t.ce }
     setErrs(n)
     if (Object.values(n).some(Boolean)) { shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.45 } }); return }
-    setState('loading'); await wait(1400); setState('done')
+    setState('loading')
+    try {
+      await auth.signup({ name: f.n.trim(), company: f.co.trim(), email: f.e.trim(), password: f.p })
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : ''
+      setState('idle')
+      setErrs(code === 'NETWORK' ? { e: t.net } : code === 'VALIDATION_FAILED' ? { p: t.pe } : { e: t.dup })
+      shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.45 } }); return
+    }
+    setState('done'); await wait(600); onSuccess?.()
   }
   return (
     <motion.div className="view" variants={viewV} initial="hidden" animate="show" exit="exit">
@@ -203,6 +214,9 @@ function SignupView({ t, go }: { t: Tx; go: (v: View) => void }) {
       <motion.form onSubmit={submit} animate={shake} noValidate className="compact">
         <Field label={t.nm} icon={<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>} error={errs.n}>
           <input autoComplete="name" placeholder={t.nmp} value={f.n} onChange={set('n')} />
+        </Field>
+        <Field label={t.co} icon={<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>} error={errs.co}>
+          <input autoComplete="organization" placeholder={t.cop} value={f.co} onChange={set('co')} />
         </Field>
         <Field label={t.e} icon={I.mail} error={errs.e}>
           <input type="email" autoComplete="email" placeholder={t.ep} value={f.e} onChange={set('e')} />
@@ -233,7 +247,7 @@ function ForgotView({ t, go }: { t: Tx; go: (v: View) => void }) {
   const submit = async (ev: FormEvent) => {
     ev.preventDefault()
     if (!emailOk(email)) { setErr(t.ee); shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.45 } }); return }
-    setErr(undefined); setState('loading'); await wait(1200); setState('done'); await wait(700); setSent(true)
+    setErr(undefined); setState('loading'); try { await auth.forgot(email.trim()) } catch { setState('idle'); setErr(t.net); return } setState('done'); await wait(700); setSent(true)
   }
   return (
     <motion.div className="view" variants={viewV} initial="hidden" animate="show" exit="exit">

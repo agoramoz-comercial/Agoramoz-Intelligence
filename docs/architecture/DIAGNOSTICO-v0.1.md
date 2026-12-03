@@ -107,3 +107,41 @@
 2. **AGZ-S2:** Postgres RLS, rate limiting e `idempotency-key` nos POST.
 3. **AGZ-S3:** fluxo de aprovação documental (`IN_REVIEW` → `APPROVED`, com segregação de funções) e transmittals.
 4. **AGZ-S4 (início da F1):** diário de obra com fotos (hash e metadados), com capacidade offline progressiva.
+
+---
+# AGZ-S1 — Login real + frontend ligado à API
+**Estado:** IMPLEMENTADO E TESTADO LOCALMENTE, NÃO PUBLICADO · Classe 1 · Agentes: SECURITY_ENGINEER, PRODUCT_ARCHITECT, QA_ENGINEER, RED_TEAM_AUDITOR
+
+**Backend.**
+- Migração `0002_auth.sql` acrescenta `users.password_hash`, guardado com scrypt.
+- `POST /auth/signup` cria a organização e o utilizador como TENANT_OWNER.
+- `POST /auth/login` devolve um token HMAC válido 8 h. Se o utilizador pertencer a várias organizações, devolve 409 com a lista para escolher.
+- `GET /auth/me` valida a sessão.
+- `POST /auth/forgot` responde 202 genérico. A entrega por e-mail está **NÃO DISPONÍVEL**: precisa de um remetente aprovado (Classe 3).
+
+**Proteções.**
+- O tempo de resposta é constante e a mensagem é a mesma, quer o utilizador exista ou não (sem enumeração).
+- Rate limit: 5 tentativas por 15 minutos por e-mail e IP; a seguinte recebe 429.
+- Auditoria de `LOGIN_SUCCEEDED` e `LOGIN_FAILED`.
+- Política de senha: 8 ou mais caracteres, com letras e números.
+
+**Frontend.**
+- `src/lib/api.ts` faz os pedidos e guarda a sessão em sessionStorage, com expiração.
+- Login, registo (agora com campo **Empresa**) e recuperação de senha chamam a API.
+- O `App` só abre o onboarding ou o dashboard com uma sessão válida, revalidada com `/auth/me` ao carregar.
+- Os dados de demonstração `admin`/`admin01` deixaram de funcionar.
+
+**Evidência.**
+- `npm run test:server`: 37/37 (9 novos de autenticação).
+- Typecheck e build passam.
+- Teste no browser (Playwright, com a API local e o Vite):
+  - Senha errada mostra o erro.
+  - O registo leva ao onboarding com sessão criada.
+  - Novo login funciona.
+  - Um token forjado é rejeitado e volta ao login.
+
+**Limitações e riscos.**
+- Utilizadores com várias organizações: o frontend escolhe a primeira; falta um seletor de organização.
+- Ainda sem MFA, OIDC (Entra ID ou Google), e-mail de recuperação nem revogação de sessão no servidor.
+- O rate limit vive em memória; em produção com várias instâncias precisa de um store partilhado.
+- O site publicado na Vercel continua com a versão antiga. Publicar esta versão exige a API em produção (Classe 3).
