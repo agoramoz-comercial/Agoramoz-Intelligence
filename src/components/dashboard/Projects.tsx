@@ -3,6 +3,7 @@ import { api, upload, download, ApiError } from '../../lib/api'
 import Rfis from './Rfis'
 import DailyLogs from './DailyLogs'
 import Quality from './Quality'
+import Boq from './Boq'
 
 interface Project { id: string; code: string; name: string; my_role?: string }
 interface Doc { id: string; code: string; title: string; status: string; current_revision: number; filename: string; size_bytes: number; updated_at: string }
@@ -45,7 +46,7 @@ export default function Projects({ tenantKey }: { tenantKey: string }) {
 }
 
 function ProjectView({ p, back }: { p: Project; back: () => void }) {
-  const [tab, setTab] = useState<'docs' | 'rfis' | 'logs' | 'qa'>('docs')
+  const [tab, setTab] = useState<'docs' | 'rfis' | 'logs' | 'qa' | 'boq'>('docs')
   return (
     <div className="panel">
       <h2><button type="button" className="pj-back" onClick={back} aria-label="Voltar">←</button> {p.code} · {p.name}</h2>
@@ -54,8 +55,9 @@ function ProjectView({ p, back }: { p: Project; back: () => void }) {
         <button type="button" role="tab" aria-selected={tab === 'rfis'} onClick={() => setTab('rfis')}>RFIs</button>
         <button type="button" role="tab" aria-selected={tab === 'logs'} onClick={() => setTab('logs')}>Diário</button>
         <button type="button" role="tab" aria-selected={tab === 'qa'} onClick={() => setTab('qa')}>Qualidade</button>
+        <button type="button" role="tab" aria-selected={tab === 'boq'} onClick={() => setTab('boq')}>BoQ e medições</button>
       </div>
-      {tab === 'docs' ? <ProjectDocs p={p} /> : tab === 'rfis' ? <Rfis projectId={p.id} /> : tab === 'logs' ? <DailyLogs projectId={p.id} /> : <Quality projectId={p.id} />}
+      {tab === 'docs' ? <ProjectDocs p={p} /> : tab === 'rfis' ? <Rfis projectId={p.id} /> : tab === 'logs' ? <DailyLogs projectId={p.id} /> : tab === 'qa' ? <Quality projectId={p.id} /> : <Boq projectId={p.id} />}
     </div>
   )
 }

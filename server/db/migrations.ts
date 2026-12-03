@@ -257,4 +257,62 @@ CREATE TABLE ncrs (
 ALTER TABLE attachments DROP CONSTRAINT attachments_entity_type_check;
 ALTER TABLE attachments ADD CONSTRAINT attachments_entity_type_check CHECK (entity_type IN ('DAILY_LOG','RFI','INSPECTION','NCR'));
 ` },
+  { id: '0006_boq', sql: `-- AGZ-S6: versioned BoQ (§6.4) and measurements (§6.14). Money is numeric (never float) and always with currency.
+CREATE TABLE boq_versions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  version_no int NOT NULL,
+  currency char(3) NOT NULL CHECK (currency IN ('MZN','USD','EUR','ZAR')),
+  status text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','CURRENT','SUPERSEDED')),
+  notes text,
+  created_by uuid NOT NULL REFERENCES users(id),
+  approved_by uuid REFERENCES users(id),
+  approved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, version_no)
+);
+CREATE UNIQUE INDEX boq_one_current ON boq_versions(project_id) WHERE status = 'CURRENT';
+CREATE UNIQUE INDEX boq_one_draft ON boq_versions(project_id) WHERE status = 'DRAFT';
+CREATE TABLE boq_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  version_id uuid NOT NULL REFERENCES boq_versions(id),
+  chapter text NOT NULL,
+  code text NOT NULL,
+  description text NOT NULL,
+  unit text NOT NULL,
+  quantity numeric(18,4) NOT NULL CHECK (quantity >= 0),
+  unit_price numeric(18,4) NOT NULL CHECK (unit_price >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (version_id, code)
+);
+CREATE TABLE measurements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  project_id uuid NOT NULL REFERENCES projects(id),
+  version_id uuid NOT NULL REFERENCES boq_versions(id),
+  number int NOT NULL,
+  period_start date NOT NULL,
+  period_end date NOT NULL CHECK (period_end >= period_start),
+  timezone text NOT NULL,
+  retention_pct numeric(5,2) CHECK (retention_pct >= 0 AND retention_pct <= 100),
+  status text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','SUBMITTED','APPROVED','RETURNED')),
+  created_by uuid NOT NULL REFERENCES users(id),
+  approved_by uuid REFERENCES users(id),
+  approved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, number)
+);
+CREATE TABLE measurement_lines (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  measurement_id uuid NOT NULL REFERENCES measurements(id),
+  item_id uuid NOT NULL REFERENCES boq_items(id),
+  quantity numeric(18,4) NOT NULL CHECK (quantity >= 0),
+  note text,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (measurement_id, item_id)
+);
+` },
 ]

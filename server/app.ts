@@ -13,6 +13,8 @@ import { downloadAttachment } from './modules/attachments.js'
 import { createInspection, listInspections, getInspection, recordItem, completeInspection, addInspectionEvidence,
   createNcr, listNcrs, getNcr, transitionNcr, addNcrEvidence, NCR_ACTIONS } from './modules/quality.js'
 import { createDocument, publishVersion, getDocument, downloadVersion, listDocuments } from './modules/documents.js'
+import { createBoqVersion, listBoqVersions, getBoqVersion, addBoqItem, updateBoqItem, removeBoqItem, approveBoqVersion,
+  createMeasurement, listMeasurements, getMeasurement, setMeasurementLine, transitionMeasurement, M_ACTIONS } from './modules/boq.js'
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
 import { authService } from './modules/auth.js'
@@ -155,6 +157,30 @@ export function createApp(deps: AppDeps) {
     return c.json(await transitionNcr(deps.db, ctx(c), c.req.param('id'), b.action as never, b.text))
   })
   app.post('/ncrs/:id/attachments', async (c) => { const a = await attForm(c); return c.json(await addNcrEvidence(docs, ctx(c), c.req.param('id'), a.upload, a.meta), 201) })
+  // AGZ-S6: BoQ and measurements. Decimals travel as strings; never parsed into floats.
+  const dec = z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Número decimal inválido (até 4 casas, ponto como separador).')
+  const pct = z.string().regex(/^\d{1,3}(\.\d{1,2})?$/).refine((v) => Number(v.split('.')[0]) < 100 || /^100(\.0{1,2})?$/.test(v), 'Percentagem entre 0 e 100.')
+  const str = (min: number, max: number) => z.string().trim().min(min).max(max)
+  const item = { chapter: str(1, 120), description: str(2, 500), unit: str(1, 20), quantity: dec, unitPrice: dec }
+  app.post('/projects/:id/boq', async (c) => c.json(await createBoqVersion(deps.db, ctx(c), c.req.param('id'),
+    await body(c, z.object({ currency: z.enum(['MZN', 'USD', 'EUR', 'ZAR']).optional(), notes: z.string().max(2000).optional() }))), 201))
+  app.get('/projects/:id/boq', async (c) => c.json({ data: await listBoqVersions(deps.db, ctx(c), c.req.param('id')) }))
+  app.get('/boq/:id', async (c) => c.json(await getBoqVersion(deps.db, ctx(c), c.req.param('id'))))
+  app.post('/boq/:id/items', async (c) => c.json(await addBoqItem(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({ ...item, code: str(1, 40) }))), 201))
+  app.patch('/boq/:id/items/:itemId', async (c) => c.json(await updateBoqItem(deps.db, ctx(c), c.req.param('id'), c.req.param('itemId'),
+    await body(c, z.object(item).partial()))))
+  app.delete('/boq/:id/items/:itemId', async (c) => c.json(await removeBoqItem(deps.db, ctx(c), c.req.param('id'), c.req.param('itemId'))))
+  app.post('/boq/:id/approve', async (c) => c.json(await approveBoqVersion(deps.db, ctx(c), c.req.param('id'))))
+  app.post('/projects/:id/measurements', async (c) => c.json(await createMeasurement(deps.db, ctx(c), c.req.param('id'), await body(c, z.object({
+    periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), periodEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timezone: tz, retentionPct: pct.optional() }))), 201))
+  app.get('/projects/:id/measurements', async (c) => c.json({ data: await listMeasurements(deps.db, ctx(c), c.req.param('id')) }))
+  app.get('/measurements/:id', async (c) => c.json(await getMeasurement(deps.db, ctx(c), c.req.param('id'))))
+  app.put('/measurements/:id/lines/:itemId', async (c) => c.json(await setMeasurementLine(deps.db, ctx(c), c.req.param('id'), c.req.param('itemId'),
+    await body(c, z.object({ quantity: dec, note: z.string().max(1000).optional() })))))
+  app.post('/measurements/:id/transitions', async (c) => {
+    const b = await body(c, z.object({ action: z.enum(M_ACTIONS as [string, ...string[]]), reason: z.string().max(2000).optional() }))
+    return c.json(await transitionMeasurement(deps.db, ctx(c), c.req.param('id'), b.action as never, b.reason))
+  })
   app.get('/projects/:id/members', async (c) => c.json({ data: await listProjectMembers(deps.db, ctx(c), c.req.param('id')) }))
   app.post('/tenant/members', async (c) => c.json(await inviteMember(deps.db, ctx(c), await body(c, S.invite)), 201))
   app.post('/projects', async (c) => c.json(await createProject(deps.db, ctx(c), await body(c, S.project)), 201))

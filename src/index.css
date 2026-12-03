@@ -374,3 +374,20 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
 .qa-btns button[aria-pressed=true]{background:#c1121f;border-color:#c1121f}
 .qa-items .pj-form{flex:1 1 100%;margin:0}
 .pj-pane .pj-tabs{margin-top:0}
+
+/* AGZ-S6: BoQ and measurements */
+.bq-switch { display: flex; gap: 6px; margin-bottom: 14px; }
+.bq-switch button, .bq-vers button { border: 1px solid var(--line, #d0d5dd); background: transparent; color: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+.bq-switch button[aria-pressed='true'], .bq-vers button.on { border-color: currentColor; font-weight: 600; }
+.bq-vers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.bq-new { display: inline-flex; gap: 6px; align-items: center; }
+.bq-scroll { overflow-x: auto; }
+.bq-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bq-table .bq-ch td { font-weight: 600; background: rgba(127, 127, 127, 0.08); }
+.bq-table tfoot td { font-weight: 600; }
+.bq-table tfoot .bq-na td { font-weight: 400; opacity: 0.75; }
+.bq-item { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; align-items: end; }
+.bq-new-m { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.bq-qty { width: 9ch; text-align: right; }
+.bq-totals { display: grid; grid-template-columns: max-content max-content; gap: 4px 24px; margin: 14px 0; }
+.bq-totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

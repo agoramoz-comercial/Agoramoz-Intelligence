@@ -5,7 +5,7 @@ export type TenantRole = 'TENANT_OWNER' | 'TENANT_ADMIN' | 'MEMBER' | 'AUDITOR'
 export type ProjectRole = 'PROJECT_MANAGER' | 'DOCUMENT_CONTROLLER' | 'CONTRIBUTOR' | 'READ_ONLY'
 export interface Ctx { userId: string; tenantId: string; tenantRole: TenantRole; correlationId: string }
 
-export type ProjectPerm = 'project.read' | 'member.add' | 'document.create' | 'version.publish' | 'rfi.create' | 'rfi.manage' | 'log.write' | 'log.approve' | 'qa.write' | 'qa.approve'
+export type ProjectPerm = 'project.read' | 'member.add' | 'document.create' | 'version.publish' | 'rfi.create' | 'rfi.manage' | 'log.write' | 'log.approve' | 'qa.write' | 'qa.approve' | 'boq.write' | 'boq.approve'
 
 // RBAC (deny by default). Tenant admins manage; auditors read only.
 const PROJECT_MATRIX: Record<ProjectPerm, ProjectRole[]> = {
@@ -19,6 +19,8 @@ const PROJECT_MATRIX: Record<ProjectPerm, ProjectRole[]> = {
   'log.approve': ['PROJECT_MANAGER'],
   'qa.write': ['PROJECT_MANAGER', 'DOCUMENT_CONTROLLER', 'CONTRIBUTOR'],
   'qa.approve': ['PROJECT_MANAGER'],
+  'boq.write': ['PROJECT_MANAGER', 'CONTRIBUTOR'],
+  'boq.approve': ['PROJECT_MANAGER'],
 }
 const isAdmin = (r: TenantRole) => r === 'TENANT_OWNER' || r === 'TENANT_ADMIN'
 
