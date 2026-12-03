@@ -194,3 +194,4 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - Papéis: criar = PM/DC/CONTRIBUTOR; responder = responsável ou PM; fechar/rever = autor ou PM; READ_ONLY e AUDITOR nunca agem. A resposta não é autorização de alteração (aviso na UI).
 - API: `POST/GET /projects/:id/rfis`, `GET /rfis/:id` (com `allowed` calculado no servidor), `POST /rfis/:id/transitions`, `GET /projects/:id/members`.
 - Evidência: 48 testes (5 novos de RFI: ciclo completo, permissões, isolamento cross-tenant e não-membro → 404, responsável alheio → 422, data sem fuso → 422). E2E browser: criar → submeter → assumir → responder → fechar.
+- Produção (aprovada, 2026-12-03): `agoramoz-login-1wca4le7b` → https://agoramoz-login.vercel.app. Smoke: criar 201 RFI-0001, ciclo até CLOSED, fechar de novo 409, outro tenant 404, data sem fuso 422, home 200.
