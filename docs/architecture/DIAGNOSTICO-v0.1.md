@@ -145,3 +145,38 @@
 - Ainda sem MFA, OIDC (Entra ID ou Google), e-mail de recuperação nem revogação de sessão no servidor.
 - O rate limit vive em memória; em produção com várias instâncias precisa de um store partilhado.
 - O site publicado na Vercel continua com a versão antiga. Publicar esta versão exige a API em produção (Classe 3).
+
+---
+# Deploy de produção (2026-12-03)
+**Estado: PUBLICADO E VERIFICADO EM PRODUÇÃO.** Classe 3, aprovada explicitamente pelo utilizador ("conecte no vercel e no neon").
+
+| Componente | Detalhe |
+|---|---|
+| App + API | https://agoramoz-login.vercel.app (Vercel Functions, `api/index.ts`) |
+| Base de dados | Neon Postgres via Vercel Marketplace (`DATABASE_URL`). Migrações rastreadas em `schema_migrations`. |
+| Ficheiros | Vercel Blob **privado** `agoramoz-documents`, região `cpt1` (Cidade do Cabo) |
+| Segredos | `AGZ_AUTH_SECRET` guardado como sensitive, nunca exposto no chat nem no código |
+
+**Correção durante o deploy.** O primeiro preview falhou com `this.raw.headers.get is not a function`, porque usei o adaptador de Edge num runtime Node. Substituí-o por `getRequestListener` de `@hono/node-server`.
+
+**Smoke test** (`scripts/smoke.sh`, corrido num Vercel Sandbox com rede limitada aos domínios do projeto). Preview e produção deram resultados idênticos:
+- signup → TENANT_OWNER
+- login → 200; senha errada → 401
+- `/auth/me` → OK
+- criar projeto → OK
+- upload de PDF para o Blob → revisão 1; o hash do download coincide
+- tenant B a ler um documento de A → 404; a fazer download → 404
+- token forjado → 401
+- executável disfarçado de PDF → 415
+- auditoria com `PROJECT_CREATED`, `DOCUMENT_UPLOADED` e `DOCUMENT_DOWNLOADED`
+- página inicial → 200
+
+Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails `@test.agoramoz.local`, mantidos por causa da regra de auditoria.
+
+**Pendente.** O GitHub ainda não está ligado à Vercel (`repo_no_access`): falta instalar a app Vercel na organização `agoramoz-comercial`.
+
+**Riscos abertos.**
+- Dados fora de Moçambique (Neon em Frankfurt e Blob na Cidade do Cabo): exige revisão jurídica (§24).
+- Sem MFA nem OIDC.
+- O rate limit vive em memória, por instância.
+- A recuperação de senha não envia e-mail.
