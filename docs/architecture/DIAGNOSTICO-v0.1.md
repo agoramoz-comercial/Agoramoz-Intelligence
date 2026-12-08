@@ -295,3 +295,10 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - Proteção Vercel: alterada de `all_except_custom_domains` para `preview` (aprovado). O domínio de produção é público; as pré-visualizações continuam protegidas.
 - Conta de visitante: tenant isolado "Agoramoz Demo", dono `watchlist@demo.agoramoz.app` (login "Watchlist"). Seed executado via Vercel Sandbox: `{"DEMO-01":"ok","DEMO-02":"ok","login":true,"projects":2}`, sem erros. A listagem de projetos da conta devolve só os 2 projetos DEMO.
 - Risco aberto: credenciais públicas; qualquer visitante pode alterar os dados DEMO desse tenant. Recomenda-se repor o seed periodicamente.
+
+## Reposição diária da demo (2026-12-08)
+- Deploy de produção `agoramoz-login-rgwe0l2sj` (READY), aprovado pelo utilizador. Inclui a migração `0009_membership_revocation` (aditiva) e o cron `0 1 * * *` UTC (03:00 Maputo).
+- `CRON_SECRET` criado em produção como sensitive; o valor nunca foi exibido.
+- Smoke: `/api/v1/health` responde 200 (a API arrancou depois da migração). `/api/v1/internal/demo-reset` sem segredo responde 404.
+- Testes: 77/77, incluindo `demo.test.ts` (adversarial: sem segredo ou com segredo errado responde 404; outros tenants ficam intactos).
+- PENDENTE: evidência da primeira execução do cron (runtime log com 200 e `ok:true`).
