@@ -73,7 +73,8 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     if (n.e || n.p) { bad(); return }
     setState('loading')
     try {
-      await auth.login(email.trim(), pass)
+      const id = email.trim()
+      await auth.login(id.includes('@') ? id : `${id.toLowerCase()}@demo.agoramoz.app`, pass)
     } catch (e) {
       const code = e instanceof ApiError ? e.code : ''
       setState('idle'); setErrs({ p: code === 'NETWORK' ? t.net : code === 'TOO_MANY_ATTEMPTS' ? t.lim : t.bad }); bad(); return

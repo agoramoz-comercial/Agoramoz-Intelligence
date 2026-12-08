@@ -63,7 +63,7 @@ function Overview({ range, setRange, industry }: { range: Range; setRange: (r: R
           <div className="loc"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><b>Agoramoz</b> {industryName[industry] ?? 'Negócios'}</div>
           <div className="hero-bottom">
             <div>
-              <motion.small initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }}>Resumo do dia</motion.small>
+              <motion.small initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }}>Resumo do dia · <b style={{ background: 'rgba(255,255,255,.18)', borderRadius: 999, padding: '2px 8px', fontSize: 11, letterSpacing: '.06em' }}>DADOS DE DEMONSTRAÇÃO</b></motion.small>
               <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1, duration: 0.9, ease }}>Vendas <span className="soft">em alta</span></motion.h1>
               <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.25, duration: 0.9, ease }}>A receita deve passar de MZN 90 mil até o fim do dia, puxada pela campanha das 13h.</motion.p>
             </div>
@@ -106,7 +106,7 @@ function Overview({ range, setRange, industry }: { range: Range; setRange: (r: R
       </Tilt>
 
       <Tilt className="stats-card" delay={0.9}>
-        <div className="stats-head"><span>Vendas de hoje por hora</span><span className="legend">em milhares de MZN</span></div>
+        <div className="stats-head"><span>Vendas de hoje por hora <em style={{ opacity: .6, fontStyle: 'normal', fontSize: 11 }}>· demonstração</em></span><span className="legend">em milhares de MZN</span></div>
         <WaveChart values={curves[range]} />
         <motion.div className="hours" variants={list} initial="hidden" animate="show">
           {hourly.map((h) => (
