@@ -75,7 +75,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--y);outline-offset:3
 @media (max-width:900px){
   .card{grid-template-columns:1fr;aspect-ratio:auto;max-height:none;min-height:0}
   .right{order:-1;margin:6px;min-height:420px}
-  .hero{position:relative;left:auto;top:auto;padding:56px 24px 40px}
+  .hero{position:relative;left:auto;top:auto;right:auto;padding:56px 28px 40px}
   .feats li{margin-right:12px;padding-right:12px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -430,4 +430,4 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
   .onb-top nav a:not(:last-child),.onb-top nav button:not(:last-child){display:none}
   input,select,textarea{font-size:16px}
 }
-@media (max-width:520px){.right .hero{padding-left:24px!important;padding-right:20px!important;box-sizing:border-box;width:100%}.dash-bg{height:100lvh}}
+@media (max-width:520px){.right .hero{padding-left:24px!important;padding-right:20px!important;box-sizing:border-box}.dash-bg{height:100lvh}}
