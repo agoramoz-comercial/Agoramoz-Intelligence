@@ -166,7 +166,7 @@ export async function createNcr(db: Db, ctx: Ctx, projectId: string, input: { ti
     }
     if (input.assigneeId) {
       const a = await q.query(`SELECT 1 FROM memberships m LEFT JOIN project_members pm ON pm.user_id = m.user_id AND pm.project_id = $3
-        WHERE m.tenant_id = $1 AND m.user_id = $2 AND (pm.role IN ('PROJECT_MANAGER','DOCUMENT_CONTROLLER','CONTRIBUTOR') OR m.role IN ('TENANT_OWNER','TENANT_ADMIN'))`,
+        WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.revoked_at IS NULL AND (pm.role IN ('PROJECT_MANAGER','DOCUMENT_CONTROLLER','CONTRIBUTOR') OR m.role IN ('TENANT_OWNER','TENANT_ADMIN'))`,
         [ctx.tenantId, input.assigneeId, projectId])
       if (!a.rows.length) throw new AppError(422, 'ASSIGNEE_NOT_IN_PROJECT', 'O responsável tem de ser membro do projeto com permissão de escrita.')
     }

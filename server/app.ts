@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type { Db } from './db/client.js'
 import type { ObjectStorage } from './storage/storage.js'
 import { verify } from './auth/token.js'
@@ -20,8 +20,9 @@ import { getSchedule, createActivity, updateActivity, addLink, removeLink, repor
 import { inviteMember } from './modules/tenancy.js'
 import { listAudit } from './modules/audit.js'
 import { authService } from './modules/auth.js'
+import { resetDemo } from './modules/demo.js'
 
-export interface AppDeps { db: Db; storage: ObjectStorage; secret: string; maxUploadBytes?: number }
+export interface AppDeps { db: Db; storage: ObjectStorage; secret: string; maxUploadBytes?: number; cronSecret?: string }
 type Env = { Variables: { ctx: Ctx; cid: string } }
 
 const code = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{1,31}$/)
@@ -65,7 +66,7 @@ export function createApp(deps: AppDeps) {
   app.get('/health', (c) => c.json({ ok: true }))
 
   const auth = authService(deps.db, deps.secret)
-  const PUBLIC = ['/health', '/auth/login', '/auth/signup', '/auth/forgot']
+  const PUBLIC = ['/health', '/auth/login', '/auth/signup', '/auth/forgot', '/internal/demo-reset']
   const parse = async <T extends z.ZodTypeAny>(c: Context<Env>, s: T): Promise<z.infer<T>> =>
     s.parse(await c.req.json().catch(() => { throw new AppError(400, 'INVALID_JSON', 'JSON inválido.') }))
   const ip = (c: Context<Env>) => c.req.header('x-forwarded-for')?.split(',')[0].trim() || 'local'
@@ -74,13 +75,29 @@ export function createApp(deps: AppDeps) {
   // Password reset needs an approved e-mail sender (Class 3) — NÃO DISPONÍVEL. Generic answer, no enumeration.
   app.post('/auth/forgot', (c) => c.json({ accepted: true, delivery: 'NOT_CONFIGURED' }, 202))
 
+  // Daily visitor-demo reset (Vercel Cron). Only with the configured cron secret; otherwise it does not exist.
+  app.get('/internal/demo-reset', async (c) => {
+    const want = deps.cronSecret
+    const got = c.req.header('authorization') ?? ''
+    const ok = !!want && want.length >= 32 && got.length === want.length + 7 &&
+      timingSafeEqual(Buffer.from(got), Buffer.from('Bearer ' + want))
+    if (!ok) throw new AppError(404, 'NOT_FOUND', 'Não encontrado.')
+    const call = async (method: string, path: string, b: unknown, token: string) => {
+      const r = await app.request('/api/v1' + path, { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+        body: b === undefined || b === null ? undefined : JSON.stringify(b) })
+      return { status: r.status, json: await r.json().catch(() => null) }
+    }
+    const r = await resetDemo(deps.db, deps.secret, call)
+    return c.json(r, r.ok ? 200 : 500)
+  })
+
   // Authentication: tenant comes from the signed token AND a live membership row.
   app.use('*', async (c, next) => {
     if (PUBLIC.some((p) => c.req.path.endsWith(p))) return next()
     const h = c.req.header('authorization') ?? ''
     const claims = verify(h.startsWith('Bearer ') ? h.slice(7) : '', deps.secret)
     const m = (await deps.db.query<{ role: TenantRole }>(
-      `SELECT role FROM memberships WHERE tenant_id::text=$1 AND user_id::text=$2`, [claims.tid, claims.sub])).rows[0]
+      `SELECT role FROM memberships WHERE tenant_id::text=$1 AND user_id::text=$2 AND revoked_at IS NULL`, [claims.tid, claims.sub])).rows[0]
     if (!m) throw new AppError(401, 'UNAUTHENTICATED', 'Sessão inválida ou expirada.')
     c.set('ctx', { userId: claims.sub, tenantId: claims.tid, tenantRole: m.role, correlationId: c.get('cid') })
     await next()

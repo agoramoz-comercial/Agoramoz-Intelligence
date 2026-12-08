@@ -33,7 +33,7 @@ export async function addProjectMember(db: Db, ctx: Ctx, projectId: string, inpu
   return db.tx(async (q) => {
     await requireProject(q, ctx, projectId, 'member.add')
     // User must already belong to THIS tenant (composite FK also enforces it).
-    const m = await q.query(`SELECT 1 FROM memberships WHERE tenant_id=$1 AND user_id=$2`, [ctx.tenantId, input.userId])
+    const m = await q.query(`SELECT 1 FROM memberships WHERE tenant_id=$1 AND user_id=$2 AND revoked_at IS NULL`, [ctx.tenantId, input.userId])
     if (!m.rows.length) throw new AppError(422, 'USER_NOT_IN_TENANT', 'O utilizador não pertence a esta organização.')
     const prev = (await q.query<{ role: string }>(`SELECT role FROM project_members WHERE project_id=$1 AND user_id=$2`, [projectId, input.userId])).rows[0]
     await q.query(

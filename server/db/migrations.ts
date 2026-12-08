@@ -434,4 +434,8 @@ CREATE FUNCTION baseline_immutable() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION 'baseline_activities is immutable'; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER baseline_activities_no_change BEFORE UPDATE OR DELETE ON baseline_activities FOR EACH ROW EXECUTE FUNCTION baseline_immutable();
 ` },
+  { id: '0009_membership_revocation', sql: `
+-- A membership is revoked, never deleted (audit trail stays intact).
+ALTER TABLE memberships ADD COLUMN revoked_at timestamptz;
+` },
 ]

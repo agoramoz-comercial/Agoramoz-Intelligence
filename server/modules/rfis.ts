@@ -38,7 +38,7 @@ export async function createRfi(db: Db, ctx: Ctx, projectId: string, input: RfiI
       // Assignee must be a member of THIS project (or tenant admin) — no cross-tenant/cross-project assignment.
       const a = await q.query(
         `SELECT 1 FROM memberships m LEFT JOIN project_members pm ON pm.user_id = m.user_id AND pm.project_id = $3
-          WHERE m.tenant_id = $1 AND m.user_id = $2 AND (pm.user_id IS NOT NULL OR m.role IN ('TENANT_OWNER','TENANT_ADMIN'))`,
+          WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.revoked_at IS NULL AND (pm.user_id IS NOT NULL OR m.role IN ('TENANT_OWNER','TENANT_ADMIN'))`,
         [ctx.tenantId, input.assigneeId, projectId])
       if (!a.rows.length) throw new AppError(422, 'ASSIGNEE_NOT_IN_PROJECT', 'O responsável tem de ser membro do projeto.')
     }
