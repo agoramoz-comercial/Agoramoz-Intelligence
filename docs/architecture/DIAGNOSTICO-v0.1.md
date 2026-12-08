@@ -289,3 +289,9 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
   - outro tenant recebe 404 e 404;
   - home 200.
 - Produção: PENDENTE (aguarda aprovação de Classe 3).
+
+## Produção 2026-12-08: S8, mobile e conta demo
+- Deploy de produção `agoramoz-login-q4z39l8e2` (READY), aprovado pelo utilizador. Inclui S8, correções de mobile e modo demo.
+- Proteção Vercel: alterada de `all_except_custom_domains` para `preview` (aprovado). O domínio de produção é público; as pré-visualizações continuam protegidas.
+- Conta de visitante: tenant isolado "Agoramoz Demo", dono `watchlist@demo.agoramoz.app` (login "Watchlist"). Seed executado via Vercel Sandbox: `{"DEMO-01":"ok","DEMO-02":"ok","login":true,"projects":2}`, sem erros. A listagem de projetos da conta devolve só os 2 projetos DEMO.
+- Risco aberto: credenciais públicas; qualquer visitante pode alterar os dados DEMO desse tenant. Recomenda-se repor o seed periodicamente.
