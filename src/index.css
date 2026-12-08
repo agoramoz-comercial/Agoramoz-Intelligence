@@ -407,3 +407,27 @@ button.link:hover{background-size:0% 2.5px;background-position:right bottom}
 .sc-table .sc-crit td:first-child { color: #ff8a80; font-weight: 700; }
 .sc-act { display: flex; gap: 6px; align-items: center; }
 .sc-links span { margin-right: 12px; }
+
+/* Mobile polish */
+@media (max-width:760px){
+  .dock{left:0!important;right:0;margin:0 auto;width:max-content;transform:none!important}
+  .dash-top{flex-wrap:wrap;gap:10px}
+  .who{flex-wrap:wrap;gap:8px;font-size:14px;min-width:0}
+  .who>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who select{max-width:150px}
+  .pj-form button,.pj-table button{min-height:40px}
+}
+@media (max-width:520px){
+  .stage{padding:10px}
+  .right{min-height:0;margin:4px}
+  .hero{padding:28px 20px 24px}
+  .hero h2{font-size:30px;line-height:1.08}
+  .hero p{font-size:15px}
+  .feats{margin-top:20px}
+  .feats li{gap:10px;font-size:13px}
+  .tile{width:44px}
+  .onb-top{flex-wrap:wrap;gap:8px}
+  .onb-top nav a:not(:last-child),.onb-top nav button:not(:last-child){display:none}
+  input,select,textarea{font-size:16px}
+}
+@media (max-width:520px){.right .hero{padding-left:24px!important;padding-right:20px!important;box-sizing:border-box;width:100%}.dash-bg{height:100lvh}}
