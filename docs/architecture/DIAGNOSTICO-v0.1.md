@@ -301,4 +301,4 @@ Ficaram em produção dados de teste: organizações "TESTE A/B …" com e-mails
 - `CRON_SECRET` criado em produção como sensitive; o valor nunca foi exibido.
 - Smoke: `/api/v1/health` responde 200 (a API arrancou depois da migração). `/api/v1/internal/demo-reset` sem segredo responde 404.
 - Testes: 77/77, incluindo `demo.test.ts` (adversarial: sem segredo ou com segredo errado responde 404; outros tenants ficam intactos).
-- PENDENTE: evidência da primeira execução do cron (runtime log com 200 e `ok:true`).
+- Primeira execução disparada com `vercel crons run` às 18:05:02Z. Verificação via Sandbox: login Watchlist 200, 1 tenant ativo criado às 18:05:02Z, projetos [DEMO-01, DEMO-02], 79 eventos de auditoria. A Watchlist ficou só com o tenant novo, o que confirma que o antigo foi revogado.
